@@ -142,8 +142,7 @@ export const TARGET_COLORS = [
   { id: '#ffd60a', label: 'Yellow' },
   { id: '#38bdf8', label: 'Sky blue' },
   { id: '#ff9500', label: 'Orange' },
-  { id: '#ff3dd4', label: 'Magenta' },
-  { id: '#ffffff', label: 'White' }
+  { id: '#ff3dd4', label: 'Magenta' }
 ];
 
 const DARK_OUTLINE = '#0b0b0f';
