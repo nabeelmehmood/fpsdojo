@@ -18,7 +18,7 @@ register(
 );
 const { MODE_IDS, MODES } = await import('../src/game/modes.js');
 const { SITE_DOMAIN, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } = await import('../src/umami.js');
-const { RANK_THRESHOLDS, TIERS } = await import('../src/game/ranks.js');
+const { DIVISIONS, RANK_STEPS, TIERS } = await import('../src/game/ranks.js');
 const { GAME_DURATION, MAX_STREAK_BONUS, POINTS, STREAK_STEP } = await import('../src/game/scoring.js');
 const { THEME_IDS } = await import('../src/themes.js');
 
@@ -125,8 +125,7 @@ function page(id) {
   const url = `${SITE}modes/${id}/`;
   const title = `${mode.name} – free ${content.keyword} in your browser | FPS Dojo`;
   const description = `Play ${mode.name} free in your browser. ${mode.description} No download, no sign-up.`;
-  const thresholds = RANK_THRESHOLDS[id];
-  const ranks = TIERS.map((tier, index) => ({ ...tier, from: index === 0 ? 1 : thresholds[index - 1] }));
+  const ranks = TIERS.map(tier => ({ ...tier, steps: RANK_STEPS[id].filter(step => step.id === tier.id) }));
   const others = MODE_IDS.filter(other => other !== id);
 
   return `<!doctype html>
@@ -224,9 +223,9 @@ function page(id) {
       <section>
         <h2>What's a good score?</h2>
         <table>
-          <thead><tr><th>Rank</th><th>Score from</th></tr></thead>
+          <thead><tr><th>Score from</th>${DIVISIONS.map(division => `<th>${division}</th>`).join('')}</tr></thead>
           <tbody>
-            ${ranks.map(rank => `<tr><td class="tier" style="color: ${rank.color}">${rank.name}</td><td>${rank.from}</td></tr>`).join('\n            ')}
+            ${ranks.map(rank => `<tr><td class="tier" style="color: ${rank.color}">${rank.name}</td>${rank.steps.map(step => `<td>${step.from}</td>`).join('')}</tr>`).join('\n            ')}
           </tbody>
         </table>
       </section>

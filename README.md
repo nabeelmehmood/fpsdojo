@@ -210,7 +210,8 @@ new mode is picked up automatically.
 
 ## Ranks
 
-Bronze to Diamond per mode, from the thresholds in `src/game/ranks.js`. They were set from real runs
+Bronze to Diamond per mode, each split into III, II and I, from the thresholds in `src/game/ranks.js`
+(only the tier bars are set by hand; the divisions are equal thirds). They were set from real runs
 in December 2026, so that by players' best scores Silver is roughly the top 70%, Gold the top 30%,
 Platinum the top 10% and Diamond the top 1%. To retune, use the `run_complete` scores in Umami, not the
 leaderboards: those only hold saved bests, so they make every tier look too easy. The mode pages pick

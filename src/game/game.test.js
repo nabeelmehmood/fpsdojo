@@ -11,7 +11,7 @@ import { MODES, ROLL_COUNT, respawnTarget, skeetPosition, spawnTargets, strafePo
 import { pickFreeSlot, pickTargets, TARGET_SLOTS } from './targets';
 import { avgHitMs, bestRunOf, createInitialState, gameReducer, HISTORY_SIZE, paceVsBest, PHASES } from './state';
 import { USERNAME_PATTERN } from './username';
-import { RANK_THRESHOLDS, rankFor } from './ranks';
+import { RANK_STEPS, RANK_THRESHOLDS, rankFor } from './ranks';
 import { summarizeMisses } from './missMap';
 import { placementOn } from './placement';
 import { cmPer360, degreesPerCount, isGameSens } from './sensitivity';
@@ -338,14 +338,19 @@ describe('practice runs and hit timing', () => {
 });
 
 describe('ranks', () => {
-  it('maps scores to tiers per mode, with the distance to the next one', () => {
+  it('maps scores to tiers and divisions per mode, with the distance to the next one', () => {
     expect(rankFor('gridshot', 0)).toBeNull();
-    expect(rankFor('gridshot', 1)).toMatchObject({ id: 'bronze', next: { toGo: 899, tier: { id: 'silver' } } });
-    expect(rankFor('gridshot', 1350)).toMatchObject({ id: 'gold', level: 2, next: { at: 1800 } });
-    expect(rankFor('gridshot', 5000)).toMatchObject({ id: 'diamond', next: null });
+    expect(rankFor('gridshot', 1)).toMatchObject({ label: 'Bronze III', next: { at: 300, toGo: 299, label: 'Bronze II' } });
+    expect(rankFor('gridshot', 1350)).toMatchObject({ id: 'gold', level: 2, division: 'III', next: { at: 1500, label: 'Gold II' } });
+    expect(rankFor('gridshot', 1799)).toMatchObject({ label: 'Gold I', next: { toGo: 1, label: 'Platinum III' } });
+    expect(rankFor('gridshot', 5000)).toMatchObject({ label: 'Diamond I', next: null });
     expect(Object.keys(RANK_THRESHOLDS)).toEqual(Object.keys(MODES));
     for (const thresholds of Object.values(RANK_THRESHOLDS)) {
       expect([...thresholds].sort((a, b) => a - b)).toEqual(thresholds);
+    }
+    for (const steps of Object.values(RANK_STEPS)) {
+      expect(steps).toHaveLength(15);
+      steps.slice(1).forEach((step, i) => expect(step.from).toBeGreaterThan(steps[i].from));
     }
   });
 });

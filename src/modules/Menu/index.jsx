@@ -591,7 +591,8 @@ function Results({ game, canSave }) {
               bestStreak,
               hits,
               newBest,
-              rankId: rankFor(mode, score)?.id ?? null
+              rankLabel: rankFor(mode, score)?.label,
+              rankColor: rankFor(mode, score)?.color
             }}
           />
         </div>

@@ -165,10 +165,12 @@ export function GameContextProvider({ children }) {
     if (phase !== PHASES.FINISHED) return;
     if (completed) {
       const score = calculateScore(hits, clicks, expired, bonus);
+      const rank = practice ? null : rankFor(mode, score);
       track('run_complete', {
         mode,
         score,
-        rank: practice ? null : (rankFor(mode, score)?.id ?? null),
+        rank: rank?.id,
+        division: rank?.division,
         accuracy: Math.round((calculateAccuracy(hits, clicks) ?? 0) * 10) / 10,
         best_streak: bestStreak,
         avg_hit_ms: hitMs === null ? null : Math.round(hitMs),

@@ -104,7 +104,7 @@ export async function renderScoreCard({ score, modeName, accuracy, bestStreak, h
   if (newBest) badge(ctx, 'NEW PERSONAL BEST', 84, 398, accent, accentText);
   if (rank) {
     const x = newBest ? 84 + ctx.measureText('NEW PERSONAL BEST').width + 60 : 84;
-    text(ctx, `${rank.name.toUpperCase()} RANK`, x, 431, { size: 30, color: rank.color, spacing: 3 });
+    text(ctx, `${rank.label.toUpperCase()} RANK`, x, 431, { size: 30, color: rank.color, spacing: 3 });
   }
 
   const stats = [
