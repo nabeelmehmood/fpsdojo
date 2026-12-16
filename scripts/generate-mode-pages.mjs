@@ -17,6 +17,7 @@ register(
     }`)
 );
 const { MODE_IDS, MODES } = await import('../src/game/modes.js');
+const { SITE_DOMAIN, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } = await import('../src/umami.js');
 const { RANK_THRESHOLDS, TIERS } = await import('../src/game/ranks.js');
 const { GAME_DURATION, MAX_STREAK_BONUS, POINTS, STREAK_STEP } = await import('../src/game/scoring.js');
 const { THEME_IDS } = await import('../src/themes.js');
@@ -139,6 +140,7 @@ function page(id) {
     <meta name="theme-color" content="#0d1017" />
     <meta name="color-scheme" content="dark" />
     <link rel="canonical" href="${url}" />
+    <script defer src="${UMAMI_SCRIPT}" data-website-id="${UMAMI_WEBSITE_ID}" data-domains="${SITE_DOMAIN}"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FPS Dojo" />
     <meta property="og:url" content="${url}" />

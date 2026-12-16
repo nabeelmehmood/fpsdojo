@@ -340,8 +340,8 @@ describe('practice runs and hit timing', () => {
 describe('ranks', () => {
   it('maps scores to tiers per mode, with the distance to the next one', () => {
     expect(rankFor('gridshot', 0)).toBeNull();
-    expect(rankFor('gridshot', 1)).toMatchObject({ id: 'bronze', next: { toGo: 599, tier: { id: 'silver' } } });
-    expect(rankFor('gridshot', 1100)).toMatchObject({ id: 'gold', level: 2, next: { at: 1600 } });
+    expect(rankFor('gridshot', 1)).toMatchObject({ id: 'bronze', next: { toGo: 899, tier: { id: 'silver' } } });
+    expect(rankFor('gridshot', 1350)).toMatchObject({ id: 'gold', level: 2, next: { at: 1800 } });
     expect(rankFor('gridshot', 5000)).toMatchObject({ id: 'diamond', next: null });
     expect(Object.keys(RANK_THRESHOLDS)).toEqual(Object.keys(MODES));
     for (const thresholds of Object.values(RANK_THRESHOLDS)) {

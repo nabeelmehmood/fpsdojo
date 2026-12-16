@@ -1,10 +1,7 @@
-// Umami Cloud: cookieless and stores nothing personal, so it needs no consent banner. Paste the
-// Website ID from Umami (Settings → Websites → Edit) below; until it's set nothing is sent. Locally,
-// events are logged to the console instead.
-const UMAMI_WEBSITE_ID = '212bfe3a-9174-43c3-941d-8bf9cc786816';
-const UMAMI_SCRIPT = 'https://cloud.umami.is/script.js';
-// Only the live site counts; previews and forks on other hosts are ignored by Umami.
-const SITE_DOMAIN = 'nabeelmehmood.github.io';
+import { SITE_DOMAIN, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } from './umami';
+
+// Umami Cloud: cookieless and stores nothing personal, so it needs no consent banner. The Website ID
+// is in umami.js; without one nothing is sent. Locally, events are logged to the console instead.
 const LOCAL = import.meta.env.DEV || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const ENABLED = !LOCAL && Boolean(UMAMI_WEBSITE_ID);
 
