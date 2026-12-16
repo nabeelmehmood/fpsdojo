@@ -6,7 +6,7 @@ import styles from './index.module.css';
 // towards the cursor (magnetic), and clicks flash a hitmarker with a small recoil kick plus the
 // theme's burst. Colours come from the theme's --accent. Everything is written straight to the DOM
 // every frame, so mouse movement never re-renders React.
-const INTERACTIVE = 'button, a, label, select, summary, [role="tab"], input[type="range"], input[type="checkbox"], input[type="radio"], input[type="color"]';
+const INTERACTIVE = 'button, a, label, select, summary, [role="tab"], input[type="range"], input[type="checkbox"], input[type="radio"]';
 // Text fields and the (top-layer) dialogs keep the native cursor.
 const NATIVE = 'input[type="text"], input[type="number"], textarea, dialog';
 // Controls that lean towards the cursor; wide rows and sliders would just look loose.

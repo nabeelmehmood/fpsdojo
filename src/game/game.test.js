@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hexToHsv, hsvToHex, parseHex } from '../color';
 import {
   calculateAccuracy,
   calculateScore,
@@ -471,5 +472,18 @@ describe('leaderboard placement', () => {
     const full = Array.from({ length: 50 }, (_, i) => ({ username: `p${i}`, score: 1000 - i }));
     expect(placementOn(full, 1, 'me')).toBeNull();
     expect(placementOn(full, 990, 'me')).toBe(11);
+  });
+});
+
+describe('colour picker', () => {
+  it('keeps a colour exact through HSV and reads pasted hex', () => {
+    for (let n = 0; n <= 0xffffff; n += 997) {
+      const hex = '#' + n.toString(16).padStart(6, '0');
+      expect(hsvToHex(hexToHsv(hex))).toBe(hex);
+    }
+    expect(hexToHsv('#00ff00')).toEqual({ h: 120, s: 1, v: 1 });
+    expect(parseHex(' FF3DD4 ')).toBe('#ff3dd4');
+    expect(parseHex('#f0a')).toBe('#ff00aa');
+    expect(parseHex('#12345')).toBeNull();
   });
 });

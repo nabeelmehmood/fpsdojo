@@ -1,3 +1,5 @@
+import { isHexColor } from './color';
+
 // Visual themes. The 3D scenery for each lives in src/modules/Scene/environments.
 //
 // Readability rules: targets always sit on `backdrop`, a calm board behind the grid (`texture` names a
@@ -149,7 +151,7 @@ const DARK_OUTLINE = '#0b0b0f';
 const LIGHT_OUTLINE = '#f4f4f5';
 
 export const isTargetColor = value =>
-  TARGET_COLORS.some(color => color.id === value) || /^#[0-9a-f]{6}$/i.test(value);
+  TARGET_COLORS.some(color => color.id === value) || isHexColor(value);
 
 // A dark pick would blend into a near-black rim and vanish on the darker themes.
 function outlineFor(color) {

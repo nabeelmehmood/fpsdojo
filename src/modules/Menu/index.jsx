@@ -15,7 +15,8 @@ import { cleanName } from '../../game/username';
 import { track } from '../../analytics';
 import { hasFinePointer } from '../../device';
 import { readStored, writeStored } from '../../storage';
-import { TARGET_COLORS, THEME_IDS, THEMES } from '../../themes';
+import { TARGET_COLORS, targetLook, THEME_IDS, THEMES } from '../../themes';
+import CustomColor from '../ColorPicker';
 import { DEFAULT_SETTINGS, SETTING_LIMITS, useGame } from '../Context';
 import { Crosshair, CROSSHAIR_STYLES } from '../Crosshair';
 import Leaderboard from '../Leaderboard';
@@ -646,6 +647,7 @@ function Stat({ label, value }) {
 }
 
 function Settings() {
+  const [picking, setPicking] = useState(false);
   const { settings, setSettings } = useGame();
   const update = key => event => {
     const value = Number(event.target.value);
@@ -737,7 +739,10 @@ function Settings() {
                 name="target-color"
                 value={id}
                 checked={settings.targetColor === id}
-                onChange={() => setSettings(current => ({ ...current, targetColor: id }))}
+                onChange={() => {
+                  setPicking(false);
+                  setSettings(current => ({ ...current, targetColor: id }));
+                }}
               />
               {id === 'theme' ? label : <span className={styles.srOnly}>{label}</span>}
             </label>
@@ -745,6 +750,9 @@ function Settings() {
           <CustomColor
             value={settings.targetColor === 'theme' ? THEMES[settings.theme].targetColor : settings.targetColor}
             active={TARGET_COLORS.every(({ id }) => id !== settings.targetColor)}
+            outline={targetLook(THEMES[settings.theme], settings.targetColor).outline}
+            open={picking}
+            onToggle={setPicking}
             onChange={targetColor => setSettings(current => ({ ...current, targetColor }))}
           />
         </div>
@@ -764,20 +772,6 @@ function Settings() {
   );
 }
 
-// Opens the browser's colour picker. A plus until a custom colour is in use, then filled with it.
-function CustomColor({ value, active, onChange }) {
-  return (
-    <label
-      className={`${styles.customColor} ${active ? styles.customColorActive : ''}`}
-      style={active ? { background: value } : undefined}
-      title="Custom colour"
-    >
-      <input type="color" value={value} onChange={event => onChange(event.target.value)} />
-      <span className={styles.srOnly}>{active ? `Custom colour, in use: ${value}` : 'Custom colour'}</span>
-    </label>
-  );
-}
-
 const CROSSHAIR_COLORS = ['#ffffff', '#00ff6a', '#22e6ff', '#ffe600', '#ff2bd6', '#ff3b3b'];
 
 // Shape, colour, size, thickness and gap, with a live preview over a dark and a light backdrop so
@@ -785,6 +779,7 @@ const CROSSHAIR_COLORS = ['#ffffff', '#00ff6a', '#22e6ff', '#ffe600', '#ff2bd6',
 function CrosshairPicker() {
   const { settings, setSettings } = useGame();
   const crosshair = settings.crosshair;
+  const [picking, setPicking] = useState(false);
   const set = patch => setSettings(current => ({ ...current, crosshair: { ...current.crosshair, ...patch } }));
   const number = key => event => set({ [key]: Number(event.target.value) });
   const hasLines = ['cross', 'crossDot', 't'].includes(crosshair.style);
@@ -827,7 +822,10 @@ function CrosshairPicker() {
               name="crosshair-color"
               value={color}
               checked={crosshair.color === color}
-              onChange={() => set({ color })}
+              onChange={() => {
+                setPicking(false);
+                set({ color });
+              }}
             />
             <span className={styles.srOnly}>{color}</span>
           </label>
@@ -835,6 +833,8 @@ function CrosshairPicker() {
         <CustomColor
           value={crosshair.color}
           active={!CROSSHAIR_COLORS.includes(crosshair.color)}
+          open={picking}
+          onToggle={setPicking}
           onChange={color => set({ color })}
         />
       </fieldset>

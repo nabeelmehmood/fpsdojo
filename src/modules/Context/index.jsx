@@ -9,6 +9,7 @@ import { calculateAccuracy, calculateScore } from '../../game/scoring';
 import { avgHitMs, createInitialState, gameReducer, PHASES } from '../../game/state';
 import { playCountdown, resetStreak, unlockAudio } from '../../sound';
 import { readStored, writeStored } from '../../storage';
+import { isHexColor } from '../../color';
 import { DEFAULT_THEME, isTargetColor, THEMES } from '../../themes';
 import { CROSSHAIR_STYLES } from '../Crosshair';
 
@@ -53,7 +54,7 @@ const isCrosshair = value =>
   value !== null &&
   typeof value === 'object' &&
   CROSSHAIR_STYLE_IDS.includes(value.style) &&
-  /^#[0-9a-f]{6}$/i.test(value.color) &&
+  isHexColor(value.color) &&
   within(value.size, SETTING_LIMITS.crosshairSize) &&
   within(value.thickness, SETTING_LIMITS.crosshairThickness) &&
   within(value.gap, SETTING_LIMITS.crosshairGap) &&
