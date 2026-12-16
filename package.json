@@ -21,7 +21,7 @@
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "redirect": "node scripts/generate-redirect-site.mjs",
-    "deploy:redirect": "npm run pages && npm run redirect && gh-pages -d dist-redirect --nojekyll -r https://github.com/nabeelmehmood/gridshot.git",
+    "deploy:redirect": "npm run pages && npm run redirect && gh-pages -d dist-redirect --nojekyll -r https://nabeelmehmood@github.com/nabeelmehmood/gridshot.git",
     "assets": "node scripts/generate-assets.mjs",
     "remove-score": "node scripts/remove-score.mjs",
     "pages": "node scripts/generate-mode-pages.mjs",
