@@ -60,7 +60,6 @@ const isCrosshair = value =>
   within(value.gap, SETTING_LIMITS.crosshairGap) &&
   typeof value.outline === 'boolean';
 
-const LOCK_ERROR = 'Mouse capture was blocked. Wait a second and press Start again.';
 const EMPTY_LEADERBOARD = { status: 'loading', users: [] };
 // Leaderboards are cached per mode and period ('all' or 'week').
 const boardKey = (boardMode, period) => `${boardMode}:${period}`;
@@ -162,7 +161,7 @@ export function GameContextProvider({ children }) {
   const [game, dispatch] = useReducer(gameReducer, undefined, () => createInitialState(loadProgress()));
   const [settings, setSettings] = useState(loadSettings);
   const [leaderboards, setLeaderboards] = useState({});
-  const [lockError, setLockError] = useState(null);
+  const [lockError, setLockError] = useState(false);
   const controlsRef = useRef(null);
   const runCounter = useRef(0);
 
@@ -297,16 +296,16 @@ export function GameContextProvider({ children }) {
     const element = controlsRef.current?.domElement;
     if (!element) return;
     unlockAudio();
-    setLockError(null);
+    setLockError(false);
     try {
       await requestPointerLock(element, settings.rawInput);
     } catch {
-      setLockError(LOCK_ERROR);
+      setLockError(true);
     }
   }, [settings.rawInput]);
 
   const startRun = useCallback(() => {
-    setLockError(null);
+    setLockError(false);
     resetStreak();
     runCounter.current += 1;
     const runKey = runCounter.current;
@@ -374,7 +373,7 @@ export function GameContextProvider({ children }) {
     (savedMode, message) => dispatch({ type: 'scoreSaved', mode: savedMode, message }),
     []
   );
-  const reportLockError = useCallback(() => setLockError(LOCK_ERROR), []);
+  const reportLockError = useCallback(() => setLockError(true), []);
 
   const value = {
     game,

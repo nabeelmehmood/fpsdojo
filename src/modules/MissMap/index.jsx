@@ -1,4 +1,5 @@
 import { summarizeMisses } from '../../game/missMap';
+import { useT } from '../../i18n';
 import styles from './index.module.css';
 
 // Plots each miss around one target (the ring is the target's edge) and names the habit, if any.
@@ -6,14 +7,15 @@ const RANGE = 3;
 const clamp = value => Math.max(-RANGE, Math.min(RANGE, value));
 
 export default function MissMap({ misses, wild }) {
-  const summary = summarizeMisses(misses, wild);
+  const t = useT();
+  const summary = summarizeMisses(misses, wild, t);
   return (
     <section className={styles.missMap} aria-labelledby="miss-map-title">
       <svg
         className={styles.chart}
         viewBox={`${-RANGE} ${-RANGE} ${RANGE * 2} ${RANGE * 2}`}
         role="img"
-        aria-label={`${misses.length} misses plotted around a target. ${summary.headline}`}
+        aria-label={`${t('{count} misses plotted around a target.', { count: misses.length })} ${summary.headline}`}
       >
         <circle className={styles.zone} r={RANGE} />
         <circle className={styles.ring2} r={2} />
@@ -27,13 +29,13 @@ export default function MissMap({ misses, wild }) {
       </svg>
       <div className={styles.text}>
         <h3 id="miss-map-title" className={styles.title}>
-          Miss map
+          {t('Miss map')}
         </h3>
         <p className={styles.headline}>{summary.headline}</p>
         {summary.tip && <p className={styles.tip}>{summary.tip}</p>}
         {wild > 0 && (
           <p className={styles.wild}>
-            {wild} {wild === 1 ? 'shot was' : 'shots were'} nowhere near a target.
+            {wild === 1 ? t('1 shot was nowhere near a target.') : t('{count} shots were nowhere near a target.', { count: wild })}
           </p>
         )}
       </div>

@@ -4,11 +4,13 @@ import Hud, { Countdown } from '../Hud';
 import Menu from '../Menu';
 import Scene from '../Scene';
 import { useGame } from '../Context';
+import { useT } from '../../i18n';
 import { PHASES } from '../../game/state';
 import { applyThemeUi, THEMES } from '../../themes';
 import { hasFinePointer } from '../../device';
 
 export default function Game() {
+  const t = useT();
   const { game, settings, setSettings, view, countdown } = useGame();
   const [soundToast, setSoundToast] = useState(null);
 
@@ -29,7 +31,7 @@ export default function Game() {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
       setSettings(current => ({ ...current, muted: !current.muted }));
-      setSoundToast(muted ? 'Sound on' : 'Sound off');
+      setSoundToast(muted ? 'on' : 'off');
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -50,7 +52,7 @@ export default function Game() {
       {view === 'game' && countdown > 0 && <Countdown value={countdown} />}
       {soundToast && (
         <div className="soundToast" role="status">
-          {soundToast} · M
+          {soundToast === 'on' ? t('Sound on') : t('Sound off')} · M
         </div>
       )}
       {/* Menu only: in game the pointer is captured and the crosshair takes over. */}

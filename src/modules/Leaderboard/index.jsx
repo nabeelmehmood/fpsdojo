@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MODE_IDS, MODES } from '../../game/modes';
 import { cleanName } from '../../game/username';
+import { useT } from '../../i18n';
 import { readStored } from '../../storage';
 import { useGame } from '../Context';
 import StatsPanel from '../Stats';
@@ -8,6 +9,7 @@ import styles from './index.module.css';
 
 // One dialog, two views over the same mode tabs: the global board and the player's own stats.
 export default function Leaderboard({ onClose, initialView = 'board' }) {
+  const t = useT();
   const { game, leaderboardFor, loadLeaderboard } = useGame();
   const [viewMode, setViewMode] = useState(game.mode);
   const [view, setView] = useState(initialView);
@@ -60,22 +62,22 @@ export default function Leaderboard({ onClose, initialView = 'board' }) {
     >
       <div className={styles.dialogBody}>
         <header className={styles.dialogHeader}>
-          <h2 id="leaderboard-title">{view === 'board' ? 'Leaderboard' : 'Your stats'}</h2>
-          <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close leaderboard">
+          <h2 id="leaderboard-title">{view === 'board' ? t('Leaderboard') : t('Your stats')}</h2>
+          <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t('Close')}>
             ✕
           </button>
         </header>
 
-        <div className={styles.viewSwitch} role="group" aria-label="Show">
+        <div className={styles.viewSwitch} role="group" aria-label={t('Show')}>
           <button type="button" aria-pressed={view === 'board'} onClick={() => showView('board')}>
-            Leaderboard
+            {t('Leaderboard')}
           </button>
           <button type="button" aria-pressed={view === 'stats'} onClick={() => showView('stats')}>
-            Your stats
+            {t('Your stats')}
           </button>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="Game mode">
+        <div className={styles.tabs} role="tablist" aria-label={t('Game mode')}>
           {MODE_IDS.map(id => (
             <button
               key={id}
@@ -94,31 +96,33 @@ export default function Leaderboard({ onClose, initialView = 'board' }) {
 
         {view === 'board' && (
           <div className={styles.periodRow}>
-            <div className={styles.periodSwitch} role="group" aria-label="Period">
+            <div className={styles.periodSwitch} role="group" aria-label={t('Period')}>
               <button type="button" aria-pressed={period === 'all'} onClick={() => showPeriod('all')}>
-                All time
+                {t('All time')}
               </button>
               <button type="button" aria-pressed={period === 'week'} onClick={() => showPeriod('week')}>
-                This week
+                {t('This week')}
               </button>
             </div>
-            {period === 'week' && <span className={styles.periodNote}>Resets Monday 00:00 UTC</span>}
+            {period === 'week' && <span className={styles.periodNote}>{t('Resets Monday 00:00 UTC')}</span>}
           </div>
         )}
 
         {view === 'board' && leaderboard.status === 'loading' && leaderboard.users.length === 0 && (
-          <p className={styles.notice}>Loading scores…</p>
+          <p className={styles.notice}>{t('Loading scores…')}</p>
         )}
         {view === 'board' && leaderboard.status === 'error' && (
           <p className={styles.notice}>
-            Couldn&apos;t load the leaderboard.{' '}
+            {t("Couldn't load the leaderboard.")}{' '}
             <button type="button" className={styles.linkButton} onClick={() => loadLeaderboard(viewMode, period)}>
-              Try again
+              {t('Try again')}
             </button>
           </p>
         )}
         {view === 'board' && leaderboard.status === 'ready' && leaderboard.users.length === 0 && (
-          <p className={styles.notice}>{period === 'week' ? 'No scores this week yet. Be the first.' : 'No scores yet. Be the first.'}</p>
+          <p className={styles.notice}>
+            {period === 'week' ? t('No scores this week yet. Be the first.') : t('No scores yet. Be the first.')}
+          </p>
         )}
 
         {view === 'board' && leaderboard.users.length > 0 && (
@@ -134,7 +138,7 @@ export default function Leaderboard({ onClose, initialView = 'board' }) {
                   <span className={styles.rank}>{index + 1}</span>
                   <span className={styles.name}>
                     <span className={styles.nameText}>{cleanName(user.username)}</span>
-                    {own && <span className={styles.you}>you</span>}
+                    {own && <span className={styles.you}>{t('you')}</span>}
                   </span>
                   <span className={styles.score}>{user.score}</span>
                 </li>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DIVISIONS } from '../../game/ranks';
+import { useT } from '../../i18n';
 import { playRankUp } from '../../sound';
 import styles from './index.module.css';
 
@@ -27,17 +28,16 @@ function Shield({ color, division }) {
 
 // `rank` comes from rankFor() in game/ranks.js. `showNext` adds "120 to Gold II".
 export default function RankBadge({ rank, showNext = false, size = 'normal' }) {
+  const t = useT();
   if (!rank) return null;
   return (
     <span className={styles.rank} data-size={size} style={{ '--tier': rank.color }}>
       <Shield color={rank.color} division={rank.division} />
       <span className={styles.name}>{rank.label}</span>
       {showNext && rank.next && (
-        <span className={styles.next}>
-          {rank.next.toGo} to {rank.next.label}
-        </span>
+        <span className={styles.next}>{t('{points} to {rank}', { points: rank.next.toGo, rank: rank.next.label })}</span>
       )}
-      {showNext && !rank.next && <span className={styles.next}>Top rank</span>}
+      {showNext && !rank.next && <span className={styles.next}>{t('Top rank')}</span>}
     </span>
   );
 }
@@ -45,6 +45,7 @@ export default function RankBadge({ rank, showNext = false, size = 'normal' }) {
 // Shown on the results screen instead of the plain badge when a run moves the player up. It waits for
 // `delayMs` (the score counting up) before it lands with its sound.
 export function RankUp({ promotion, delayMs, volume }) {
+  const t = useT();
   const { rank, from, newTier } = promotion;
   const [landed, setLanded] = useState(delayMs === 0);
   // Fixed for this run: changing the volume afterwards shouldn't replay the sound.
@@ -64,12 +65,12 @@ export function RankUp({ promotion, delayMs, volume }) {
         <Shield color={rank.color} division={rank.division} />
       </span>
       <span className={styles.rankUpText}>
-        <span className={styles.rankUpTitle}>{!from ? 'Your first rank' : newTier ? 'New rank' : 'Promoted'}</span>
+        <span className={styles.rankUpTitle}>{!from ? t('Your first rank') : newTier ? t('New rank') : t('Promoted')}</span>
         <span className={styles.rankUpName}>{rank.label}</span>
         <span className={styles.next}>
-          {from && `Up from ${from.label}`}
+          {from && t('Up from {rank}', { rank: from.label })}
           {from && rank.next && ' · '}
-          {rank.next && `${rank.next.toGo} to ${rank.next.label}`}
+          {rank.next && t('{points} to {rank}', { points: rank.next.toGo, rank: rank.next.label })}
         </span>
       </span>
     </div>

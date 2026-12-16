@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { hexToHsv, hsvToHex, parseHex } from '../../color';
+import { useT } from '../../i18n';
 import styles from './index.module.css';
 
 const clamp = value => Math.min(1, Math.max(0, value));
@@ -7,6 +8,7 @@ const clamp = value => Math.min(1, Math.max(0, value));
 // The round + at the end of a colour row, and the picker it opens on its own line below (the row wraps).
 // Filled with the colour while a custom one is in use. `outline` is the rim shown on the preview ball.
 export default function CustomColor({ value, active, outline, open, onToggle, onChange }) {
+  const t = useT();
   const panelId = useId();
   const button = useRef(null);
   const close = event => {
@@ -23,14 +25,14 @@ export default function CustomColor({ value, active, outline, open, onToggle, on
         type="button"
         className={`${styles.trigger} ${active ? styles.active : ''} ${open ? styles.open : ''}`}
         style={active ? { background: value } : undefined}
-        title="Custom colour"
-        aria-label={active ? `Custom colour, in use: ${value}` : 'Custom colour'}
+        title={t('Custom colour')}
+        aria-label={active ? t('Custom colour, in use: {color}', { color: value }) : t('Custom colour')}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => onToggle(!open)}
       />
       {open && (
-        <div id={panelId} className={styles.panel} role="group" aria-label="Custom colour" onKeyDown={close}>
+        <div id={panelId} className={styles.panel} role="group" aria-label={t('Custom colour')} onKeyDown={close}>
           <Picker value={value.toLowerCase()} outline={outline} onChange={onChange} />
         </div>
       )}
@@ -39,6 +41,7 @@ export default function CustomColor({ value, active, outline, open, onToggle, on
 }
 
 function Picker({ value, outline, onChange }) {
+  const t = useT();
   // Kept apart from the hex, which forgets the hue of greys and the saturation of black.
   const [picked, setPicked] = useState(() => hexToHsv(value));
   const hsv = hsvToHex(picked) === value ? picked : hexToHsv(value);
@@ -90,11 +93,14 @@ function Picker({ value, outline, onChange }) {
         style={{ '--hue': `hsl(${hsv.h} 100% 50%)` }}
         role="slider"
         tabIndex={0}
-        aria-label="Saturation and brightness, arrow keys to adjust"
+        aria-label={t('Saturation and brightness, arrow keys to adjust')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.s * 100)}
-        aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`}
+        aria-valuetext={t('Saturation {saturation}%, brightness {brightness}%', {
+          saturation: Math.round(hsv.s * 100),
+          brightness: Math.round(hsv.v * 100)
+        })}
         onPointerDown={startDrag}
         onPointerMove={drag}
         onKeyDown={nudge}
@@ -108,7 +114,7 @@ function Picker({ value, outline, onChange }) {
         max={359}
         step={1}
         value={Math.min(359, Math.round(hsv.h))}
-        aria-label="Hue"
+        aria-label={t('Hue')}
         style={{ '--hue': `hsl(${hsv.h} 100% 50%)` }}
         onChange={event => pick({ h: Number(event.target.value) })}
       />
@@ -121,7 +127,7 @@ function Picker({ value, outline, onChange }) {
           maxLength={7}
           spellCheck={false}
           autoComplete="off"
-          aria-label="Hex colour"
+          aria-label={t('Hex colour')}
           aria-invalid={invalid}
           onChange={type}
           onFocus={event => event.target.select()}

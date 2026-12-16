@@ -14,11 +14,13 @@ import { avgHitMs, bestRunOf, PHASES } from '../../game/state';
 import { cleanName } from '../../game/username';
 import { track } from '../../analytics';
 import { hasFinePointer } from '../../device';
+import { rich, serverText, useT } from '../../i18n';
 import { readStored, writeStored } from '../../storage';
 import { TARGET_COLORS, targetLook, THEME_IDS, THEMES } from '../../themes';
 import CustomColor from '../ColorPicker';
 import { DEFAULT_SETTINGS, SETTING_LIMITS, useGame } from '../Context';
 import { Crosshair, CROSSHAIR_STYLES } from '../Crosshair';
+import LanguagePicker from '../Language';
 import Leaderboard from '../Leaderboard';
 import MissMap from '../MissMap';
 import RankBadge, { RankUp } from '../Rank';
@@ -35,10 +37,12 @@ const hasPointer = hasFinePointer;
 // First visit walks through mode → theme → start; after that the picks are collapsible cards.
 const STEPS = ['mode', 'theme', 'start'];
 const isBoolean = value => typeof value === 'boolean';
+const bold = text => <strong>{text}</strong>;
 
 // Mode and theme picks on the left, the run in the middle, settings on the right.
 // Narrow windows stack them with the main card first.
 export default function Menu() {
+  const t = useT();
   const { game, settings } = useGame();
   // null, or which view of the leaderboard dialog is open: 'board' or 'stats'.
   const [leaderboardView, setLeaderboardView] = useState(null);
@@ -65,7 +69,7 @@ export default function Menu() {
   if (peek) {
     return (
       <button type="button" className={styles.peekReturn} onClick={() => setPeek(false)}>
-        <span>{theme.name} · tap to return</span>
+        <span>{t('{theme} · tap to return', { theme: t(theme.name) })}</span>
       </button>
     );
   }
@@ -82,22 +86,22 @@ export default function Menu() {
         />
         <div className={styles.picks}>
           <Collapsible
-            title="Mode"
+            title={t('Mode')}
             summary={MODES[game.mode].name}
             open={step ? step === 'mode' : open.mode}
             onToggle={step ? undefined : toggle('mode')}
             active={step === 'mode'}
             dimmed={Boolean(step) && step !== 'mode'}
           >
-            {step === 'mode' && <StepBanner {...guide} label="Pick a mode" next="Next: theme" />}
+            {step === 'mode' && <StepBanner {...guide} label={t('Pick a mode')} next={t('Next: theme')} />}
             <ModePicker />
           </Collapsible>
           <Collapsible
-            title="Theme"
+            title={t('Theme')}
             summary={
               <>
                 <ThemeBadge colors={theme.swatch} />
-                {theme.name}
+                {t(theme.name)}
               </>
             }
             open={step ? step === 'theme' : open.theme}
@@ -105,12 +109,14 @@ export default function Menu() {
             active={step === 'theme'}
             dimmed={Boolean(step) && step !== 'theme'}
           >
-            {step === 'theme' && <StepBanner {...guide} label="Pick a theme. It previews behind this menu." next="Next: start" />}
+            {step === 'theme' && (
+              <StepBanner {...guide} label={t('Pick a theme. It previews behind this menu.')} next={t('Next: start')} />
+            )}
             <ThemePicker onPreview={hasPointer ? undefined : () => setPeek(true)} />
           </Collapsible>
           {hasPointer && (
             <Collapsible
-              title="Crosshair"
+              title={t('Crosshair')}
               summary={<Crosshair {...settings.crosshair} scale={Math.min(1, 22 / (settings.crosshair.size + 8))} />}
               open={step ? false : open.crosshair}
               onToggle={step ? undefined : toggle('crosshair')}
@@ -121,7 +127,7 @@ export default function Menu() {
           )}
           {hasPointer && (
             <Collapsible
-              title="Practice"
+              title={t('Practice')}
               summary={<PracticeSummary practice={settings.practice} />}
               open={step ? false : open.practice}
               onToggle={step ? undefined : toggle('practice')}
@@ -135,15 +141,20 @@ export default function Menu() {
           {hasPointer && (
             <aside className={styles.card} aria-labelledby="settings-title">
               <h2 id="settings-title" className={styles.cardTitle}>
-                Settings
+                {t('Settings')}
               </h2>
               <Settings />
             </aside>
           )}
-          <aside className={styles.card} aria-label="Game pages">
+          {!hasPointer && (
+            <aside className={styles.card}>
+              <LanguagePicker />
+            </aside>
+          )}
+          <aside className={styles.card} aria-label={t('Game pages')}>
             <GameLinks />
           </aside>
-          <aside className={styles.card} aria-label="Share and feedback">
+          <aside className={styles.card} aria-label={t('Share and feedback')}>
             <ShareAndFeedback />
           </aside>
         </div>
@@ -155,15 +166,14 @@ export default function Menu() {
 }
 
 function StepBanner({ step, total, label, next, onNext, onSkip }) {
+  const t = useT();
   return (
     <div className={styles.stepBanner}>
-      <span className={styles.stepCount}>
-        Step {STEPS.indexOf(step) + 1} of {total}
-      </span>
+      <span className={styles.stepCount}>{t('Step {step} of {total}', { step: STEPS.indexOf(step) + 1, total })}</span>
       <span className={styles.stepLabel}>{label}</span>
       <div className={styles.stepActions}>
         <button type="button" className={styles.linkButton} onClick={onSkip}>
-          Skip
+          {t('Skip')}
         </button>
         {next && (
           <button type="button" className={styles.stepNext} onClick={onNext}>
@@ -206,6 +216,7 @@ function Collapsible({ title, summary, open, onToggle, active, dimmed, children 
 }
 
 function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
+  const t = useT();
   const { game, leaderboardFor, loadLeaderboard, lockError, requestStart, settings } = useGame();
   const practice = settings.practice.enabled;
   const finished = game.phase === PHASES.FINISHED;
@@ -259,12 +270,18 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
     <>
       {lockError && (
         <p role="alert" className={styles.warning}>
-          {lockError}
+          {t('Mouse capture was blocked. Wait a second and press Start again.')}
         </p>
       )}
       {hasPointer && (
         <StartButton pulse={startStep} onClick={start}>
-          {practice ? (finished ? 'Practice again' : 'Start practice') : finished ? 'Play again' : 'Start'}
+          {practice
+            ? finished
+              ? t('Practice again')
+              : t('Start practice')
+            : finished
+              ? t('Play again')
+              : t('Start')}
         </StartButton>
       )}
     </>
@@ -274,7 +291,7 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
     <main className={`${styles.card} ${styles.mainCard} ${startStep ? styles.active : ''} ${dimmed ? styles.dimmed : ''}`}>
       <header className={styles.header}>
         <h1 className={styles.title}>FPS Dojo</h1>
-        <p className={styles.tagline}>Aim warmups for FPS games. Every miss costs points.</p>
+        <p className={styles.tagline}>{t('Aim warmups for FPS games. Every miss costs points.')}</p>
       </header>
 
       {!hasPointer && <PlayOnComputer />}
@@ -284,9 +301,9 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         <span key={game.mode} className={styles.currentModeSwap}>
           <span className={styles.currentModeName}>
             {mode.name}
-            {practice && <span className={styles.practiceBadge}>Practice</span>}
+            {practice && <span className={styles.practiceBadge}>{t('Practice')}</span>}
           </span>
-          {mode.description}
+          {t(mode.description)}
         </span>
       </p>
 
@@ -296,17 +313,17 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         </Results>
       )}
       {finished && !game.completed && (
-        <p className={styles.info}>Run ended early. Only finished runs count toward your best.</p>
+        <p className={styles.info}>{t('Run ended early. Only finished runs count toward your best.')}</p>
       )}
       {ranked && game.runIssue && (
         <p className={styles.warning}>
           {game.runIssue === 'busy'
-            ? 'The leaderboard was too busy to register this run when it started, so it can’t be submitted. Your next run should be fine.'
-            : 'The leaderboard server couldn’t be reached when this run started, so it can’t be submitted.'}
+            ? t('The leaderboard was too busy to register this run when it started, so it can’t be submitted. Your next run should be fine.')
+            : t('The leaderboard server couldn’t be reached when this run started, so it can’t be submitted.')}
         </p>
       )}
 
-      {startStep && <StepBanner {...guide} label="You're set. Press Start when ready." />}
+      {startStep && <StepBanner {...guide} label={t("You're set. Press Start when ready.")} />}
       {!finished && startControls}
       <ScoringRules mode={mode} />
 
@@ -314,12 +331,12 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         <span className={styles.topScorer}>
           {topScorer && !youAreTop && (
             <span>
-              Top <strong>{cleanName(topScorer.username)}</strong> {topScorer.score}
+              {rich(t('Top <b>{name}</b> {score}', { name: cleanName(topScorer.username), score: topScorer.score }), { b: bold })}
             </span>
           )}
           {bestRun && (
             <span className={styles.yourBest}>
-              {youAreTop ? "You're #1 ·" : 'You'} <strong>{bestRun.score}</strong>{' '}
+              {rich(youAreTop ? t("You're #1 · <b>{score}</b>", bestRun) : t('You <b>{score}</b>', bestRun), { b: bold })}{' '}
               <RankBadge rank={rankFor(game.mode, bestRun.score)} />
             </span>
           )}
@@ -327,11 +344,11 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         <span className={styles.footerLinks}>
           {hasPointer && (
             <button type="button" className={styles.linkButton} onClick={openStats}>
-              Your stats
+              {t('Your stats')}
             </button>
           )}
           <button type="button" className={styles.linkButton} onClick={openLeaderboard}>
-            Leaderboard
+            {t('Leaderboard')}
           </button>
         </span>
       </footer>
@@ -354,29 +371,30 @@ function StartButton({ pulse, onClick, children }) {
 const STREAK_RUNGS = Array.from({ length: MAX_STREAK_BONUS + 1 }, (_, tier) => tier * STREAK_STEP);
 
 function ScoringRules({ mode }) {
+  const t = useT();
   return (
-    <section className={styles.rules} aria-label="Scoring">
+    <section className={styles.rules} aria-label={t('Scoring')}>
       <ul className={styles.ruleChips}>
         <li className={`${styles.ruleChip} ${styles.good}`}>
-          <strong>+{POINTS.HIT}</strong> hit
+          <strong>+{POINTS.HIT}</strong> {t('hit')}
         </li>
         <li className={`${styles.ruleChip} ${styles.bad}`}>
-          <strong>{POINTS.MISS}</strong> miss
+          <strong>{POINTS.MISS}</strong> {t('miss')}
         </li>
         {mode.expiredLabel && (
           <li className={`${styles.ruleChip} ${styles.bad}`}>
-            <strong>{POINTS.EXPIRED}</strong> {mode.expiredLabel.toLowerCase()}
+            <strong>{POINTS.EXPIRED}</strong> {t(mode.expiredLabel).toLowerCase()}
           </li>
         )}
         {mode.untimed && (
           <li className={styles.ruleChip}>
-            <strong>{mode.lives}</strong> lives
+            <strong>{mode.lives}</strong> {t('lives')}
           </li>
         )}
       </ul>
       <div className={styles.ladder}>
         <span className={styles.ladderTitle}>
-          Streak bonus <span className={styles.ladderNote}>hits in a row · a miss resets it</span>
+          {t('Streak bonus')} <span className={styles.ladderNote}>{t('hits in a row · a miss resets it')}</span>
         </span>
         <ol className={styles.rungs}>
           {STREAK_RUNGS.map((hits, tier) => (
@@ -391,8 +409,9 @@ function ScoringRules({ mode }) {
       </div>
       {hasPointer && (
         <p className={styles.escHint}>
-          <kbd className={styles.kbd}>Space</kbd> or <kbd className={styles.kbd}>R</kbd> to start ·{' '}
-          <kbd className={styles.kbd}>Esc</kbd> to end the run
+          {rich(t('<key>Space</key> or <key>R</key> to start · <key>Esc</key> to end the run'), {
+            key: text => <kbd className={styles.kbd}>{text}</kbd>
+          })}
         </p>
       )}
     </section>
@@ -403,6 +422,7 @@ function ScoringRules({ mode }) {
 let previewTracked = false;
 
 function PreviewBanner() {
+  const t = useT();
   const [copied, copy] = useCopyLink('phone');
   useEffect(() => {
     if (previewTracked) return;
@@ -411,10 +431,10 @@ function PreviewBanner() {
   }, []);
   return (
     <div className={styles.previewBanner} role="note">
-      <span className={styles.previewTag}>Preview</span>
-      <span className={styles.previewText}>Not playable on phones. Needs a mouse.</span>
+      <span className={styles.previewTag}>{t('Preview')}</span>
+      <span className={styles.previewText}>{t('Not playable on phones. Needs a mouse.')}</span>
       <button type="button" className={styles.previewButton} onClick={copy}>
-        {copied ? 'Copied' : 'Copy link'}
+        {copied ? t('Copied') : t('Copy link')}
       </button>
     </div>
   );
@@ -432,43 +452,49 @@ function MouseIcon() {
 }
 
 function PlayOnComputer() {
+  const t = useT();
   const [copied, copy] = useCopyLink('phone');
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const share = () => nativeShare('Free aim trainer to play on my computer', 'phone');
+  const share = () => nativeShare(t('Free aim trainer to play on my computer'), 'phone');
 
   return (
     <section className={styles.playOnComputer} aria-labelledby="play-on-computer">
       <MouseIcon />
       <h2 id="play-on-computer" className={styles.playOnComputerTitle}>
-        You&apos;re looking at a preview
+        {t("You're looking at a preview")}
       </h2>
       <p className={styles.playOnComputerText}>
-        FPS Dojo is a <strong>mouse</strong> aim trainer, so it can&apos;t be played on a phone or tablet. Send
-        yourself the link and play on a computer.
+        {rich(
+          t(
+            "FPS Dojo is a <b>mouse</b> aim trainer, so it can't be played on a phone or tablet. Send yourself the link and play on a computer."
+          ),
+          { b: bold }
+        )}
       </p>
       {canShare && (
         <button type="button" className={styles.startButton} onClick={share}>
-          Share link
+          {t('Share link')}
         </button>
       )}
       <button type="button" className={canShare ? styles.secondaryButton : styles.startButton} onClick={copy}>
-        {copied ? 'Link copied' : 'Copy link'}
+        {copied ? t('Link copied') : t('Copy link')}
       </button>
-      <p className={styles.playOnComputerHint}>You can still browse the modes, themes and leaderboard here.</p>
+      <p className={styles.playOnComputerHint}>{t('You can still browse the modes, themes and leaderboard here.')}</p>
     </section>
   );
 }
 
 function ModePicker() {
+  const t = useT();
   const { game, selectMode } = useGame();
   return (
     <fieldset className={styles.optionList}>
-      <legend className={styles.srOnly}>Game mode</legend>
+      <legend className={styles.srOnly}>{t('Game mode')}</legend>
       {MODE_IDS.map(id => (
         <label key={id} className={styles.option}>
           <input type="radio" name="mode" value={id} checked={game.mode === id} onChange={() => selectMode(id)} />
           <span className={styles.optionName}>{MODES[id].name}</span>
-          <span className={styles.optionDescription}>{MODES[id].description}</span>
+          <span className={styles.optionDescription}>{t(MODES[id].description)}</span>
         </label>
       ))}
     </fieldset>
@@ -476,10 +502,11 @@ function ModePicker() {
 }
 
 function ThemePicker({ onPreview }) {
+  const t = useT();
   const { settings, setSettings } = useGame();
   return (
     <fieldset className={styles.themes}>
-      <legend className={styles.srOnly}>Theme</legend>
+      <legend className={styles.srOnly}>{t('Theme')}</legend>
       <div className={styles.themeGrid}>
         {THEME_IDS.map(id => (
           <label key={id} className={styles.theme}>
@@ -494,14 +521,14 @@ function ThemePicker({ onPreview }) {
               }}
             />
             <ThemeBadge colors={THEMES[id].swatch} />
-            {THEMES[id].name}
+            {t(THEMES[id].name)}
           </label>
         ))}
       </div>
-      <p className={styles.themeDescription}>{THEMES[settings.theme].description}</p>
+      <p className={styles.themeDescription}>{t(THEMES[settings.theme].description)}</p>
       {onPreview && (
         <button type="button" className={styles.secondaryButton} onClick={onPreview}>
-          Preview full screen
+          {t('Preview full screen')}
         </button>
       )}
     </fieldset>
@@ -551,6 +578,7 @@ function useCountUp(target, still, duration = COUNT_UP_MS) {
 }
 
 function Results({ game, canSave, children }) {
+  const t = useT();
   const { mode, hits, clicks, expired, bonus, bestStreak, elapsed, newBest, promotion, completed, practice } = game;
   const { expiredLabel, untimed, name } = MODES[mode];
   const score = calculateScore(hits, clicks, expired, bonus);
@@ -558,13 +586,13 @@ function Results({ game, canSave, children }) {
   const shown = useCountUp(score, settings.reduceMotion);
   const hitMs = avgHitMs(game);
   return (
-    <section className={styles.results} aria-label="Run results">
+    <section className={styles.results} aria-label={t('Run results')}>
       <div className={styles.scoreBlock}>
         <span className={`${styles.scoreValue} ${shown === score ? styles.counted : ''}`} aria-label={String(score)}>
           {shown}
         </span>
         <span className={styles.scoreLabel}>
-          {practice ? 'Practice score' : newBest ? 'New personal best!' : 'Score'}
+          {practice ? t('Practice score') : newBest ? t('New personal best!') : t('Score')}
         </span>
         {/* Practice changes the difficulty, so it isn't ranked. */}
         {promotion ? (
@@ -581,17 +609,17 @@ function Results({ game, canSave, children }) {
       {canSave && <SaveScore />}
       {game.runSaved && (
         <p className={styles.success}>
-          {game.runSaved}
-          {settings.autoSave && (
+          {serverText(t, game.runSaved)}
+{settings.autoSave && (
             <>
               {' '}
-              Saving your runs automatically ·{' '}
+              {t('Saving your runs automatically')} ·{' '}
               <button
                 type="button"
                 className={styles.inlineLink}
                 onClick={() => setSettings(current => ({ ...current, autoSave: false }))}
               >
-                Turn off
+                {t('Turn off')}
               </button>
             </>
           )}
@@ -599,26 +627,25 @@ function Results({ game, canSave, children }) {
       )}
       {children}
       <dl className={styles.statGrid}>
-        <Stat label="Hits" value={hits} />
-        <Stat label="Misses" value={clicks - hits} />
-        {expiredLabel && <Stat label={expiredLabel} value={expired} />}
-        {untimed && <Stat label="Survived" value={`${elapsed}s`} />}
-        <Stat label="Accuracy" value={formatAccuracy(hits, clicks)} />
-        <Stat label="Best streak" value={bestStreak} />
-        <Stat label="Streak bonus" value={`+${bonus}`} />
-        <Stat label="Time per hit" value={hitMs === null ? '–' : `${Math.round(hitMs)}ms`} />
+        <Stat label={t('Hits')} value={hits} />
+        <Stat label={t('Misses')} value={clicks - hits} />
+        {expiredLabel && <Stat label={t(expiredLabel)} value={expired} />}
+        {untimed && <Stat label={t('Survived')} value={`${elapsed}s`} />}
+        <Stat label={t('Accuracy')} value={formatAccuracy(hits, clicks)} />
+        <Stat label={t('Best streak')} value={bestStreak} />
+        <Stat label={t('Streak bonus')} value={`+${bonus}`} />
+        <Stat label={t('Time per hit')} value={hitMs === null ? '–' : `${Math.round(hitMs)}ms`} />
       </dl>
       {clicks > 0 && <MissMap misses={game.misses} wild={game.wildMisses} />}
       {practice && (
         <p className={styles.practiceNote}>
-          Practice run: {practice.duration}s, {practice.size}× targets, {practice.speed}× speed. Not saved to your stats
-          or the leaderboard.
+          {t('Practice run: {duration}s, {size}× targets, {speed}× speed. Not saved to your stats or the leaderboard.', practice)}
         </p>
       )}
       {completed && !practice && score > 0 && (
         <div className={styles.shareScore}>
-          <span className={styles.shareScoreLabel}>Share your score</span>
-          <ShareButtons text={scoreShareText(score, name)} where="results" />
+          <span className={styles.shareScoreLabel}>{t('Share your score')}</span>
+          <ShareButtons text={scoreShareText(t, score, name)} where="results" />
           <ScoreCardButton
             run={{
               score,
@@ -647,6 +674,7 @@ function Stat({ label, value }) {
 }
 
 function Settings() {
+  const t = useT();
   const [picking, setPicking] = useState(false);
   const { settings, setSettings } = useGame();
   const update = key => event => {
@@ -669,12 +697,13 @@ function Settings() {
 
   return (
     <section className={styles.settings}>
+      <LanguagePicker />
       {!settings.gameSens && (
         <Slider
           id="sensitivity"
-          label="Sensitivity"
+          label={t('Sensitivity')}
           value={settings.sensitivity}
-          display={`${settings.sensitivity.toFixed(2)}×${settings.sensitivity === 1 ? ' (desktop)' : ''}`}
+          display={`${settings.sensitivity.toFixed(2)}×${settings.sensitivity === 1 ? ` ${t('(desktop)')}` : ''}`}
           onChange={update('sensitivity')}
           {...SETTING_LIMITS.sensitivity}
         />
@@ -682,11 +711,11 @@ function Settings() {
       <SensMatch />
       <label className={styles.toggle}>
         <input type="checkbox" checked={settings.rawInput} onChange={toggle('rawInput')} />
-        Raw mouse input (ignores OS pointer speed and acceleration)
+        {t('Raw mouse input (ignores OS pointer speed and acceleration)')}
       </label>
       <Slider
         id="fov"
-        label="Field of view"
+        label={t('Field of view')}
         value={settings.fov}
         display={`${settings.fov}°`}
         onChange={update('fov')}
@@ -694,45 +723,45 @@ function Settings() {
       />
       <Slider
         id="volume"
-        label="Hit sound"
+        label={t('Hit sound')}
         value={settings.volume}
-        display={settings.volume === 0 ? 'Off' : `${Math.round(settings.volume * 100)}%`}
+        display={settings.volume === 0 ? t('Off') : `${Math.round(settings.volume * 100)}%`}
         onChange={update('volume')}
         {...SETTING_LIMITS.volume}
       />
       <Slider
         id="miss-volume"
-        label="Miss sound"
+        label={t('Miss sound')}
         value={settings.missVolume}
-        display={settings.missVolume === 0 ? 'Off' : `${Math.round(settings.missVolume * 100)}%`}
+        display={settings.missVolume === 0 ? t('Off') : `${Math.round(settings.missVolume * 100)}%`}
         onChange={update('missVolume')}
         {...SETTING_LIMITS.volume}
       />
       <label className={styles.toggle}>
         <input type="checkbox" checked={settings.muted} onChange={toggle('muted')} />
-        Mute all sounds (press M any time)
+        {t('Mute all sounds (press M any time)')}
       </label>
       <label className={styles.toggle}>
         <input type="checkbox" checked={settings.effects} onChange={toggle('effects')} />
-        Particles and effects
+        {t('Particles and effects')}
       </label>
       <label className={styles.toggle}>
         <input type="checkbox" checked={settings.customCursor} onChange={toggle('customCursor')} />
-        Animated cursor
+        {t('Animated cursor')}
       </label>
       <label className={styles.toggle}>
         <input type="checkbox" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
-        Reduce motion (no camera glide or drifting, calmer animations)
+        {t('Reduce motion (no camera glide or drifting, calmer animations)')}
       </label>
       <fieldset className={styles.targetColors}>
-        <legend className={styles.fieldLegend}>Target colour</legend>
+        <legend className={styles.fieldLegend}>{t('Target colour')}</legend>
         <div className={styles.crosshairColors}>
           {TARGET_COLORS.map(({ id, label }) => (
             <label
               key={id}
               className={id === 'theme' ? styles.themeColorOption : styles.colorSwatch}
               style={id === 'theme' ? undefined : { background: id }}
-              title={label}
+              title={t(label)}
             >
               <input
                 type="radio"
@@ -744,7 +773,7 @@ function Settings() {
                   setSettings(current => ({ ...current, targetColor: id }));
                 }}
               />
-              {id === 'theme' ? label : <span className={styles.srOnly}>{label}</span>}
+              {id === 'theme' ? t(label) : <span className={styles.srOnly}>{t(label)}</span>}
             </label>
           ))}
           <CustomColor
@@ -757,7 +786,7 @@ function Settings() {
           />
         </div>
         <p className={styles.fieldHint}>
-          The presets don't rely on telling red from green. Use + to pick any colour.
+          {t("The presets don't rely on telling red from green. Use + to pick any colour.")}
         </p>
       </fieldset>
       <button
@@ -766,7 +795,7 @@ function Settings() {
         onClick={reset}
         disabled={isDefault}
       >
-        Reset to defaults
+        {t('Reset to defaults')}
       </button>
     </section>
   );
@@ -777,6 +806,7 @@ const CROSSHAIR_COLORS = ['#ffffff', '#00ff6a', '#22e6ff', '#ffe600', '#ff2bd6',
 // Shape, colour, size, thickness and gap, with a live preview over a dark and a light backdrop so
 // it can be judged against any theme.
 function CrosshairPicker() {
+  const t = useT();
   const { settings, setSettings } = useGame();
   const crosshair = settings.crosshair;
   const [picking, setPicking] = useState(false);
@@ -797,9 +827,9 @@ function CrosshairPicker() {
       </div>
 
       <fieldset className={styles.crosshairStyles}>
-        <legend className={styles.srOnly}>Crosshair shape</legend>
+        <legend className={styles.srOnly}>{t('Crosshair shape')}</legend>
         {CROSSHAIR_STYLES.map(({ id, label }) => (
-          <label key={id} className={styles.crosshairStyle} title={label}>
+          <label key={id} className={styles.crosshairStyle} title={t(label)}>
             <input
               type="radio"
               name="crosshair-style"
@@ -808,13 +838,13 @@ function CrosshairPicker() {
               onChange={() => set({ style: id })}
             />
             <Crosshair style={id} color="#ffffff" size={18} thickness={2} gap={3} outline={false} />
-            <span className={styles.srOnly}>{label}</span>
+            <span className={styles.srOnly}>{t(label)}</span>
           </label>
         ))}
       </fieldset>
 
       <fieldset className={styles.crosshairColors}>
-        <legend className={styles.srOnly}>Crosshair colour</legend>
+        <legend className={styles.srOnly}>{t('Crosshair colour')}</legend>
         {CROSSHAIR_COLORS.map(color => (
           <label key={color} className={styles.colorSwatch} style={{ background: color }} title={color}>
             <input
@@ -841,7 +871,7 @@ function CrosshairPicker() {
 
       <Slider
         id="crosshair-size"
-        label="Size"
+        label={t('Size')}
         value={crosshair.size}
         display={`${crosshair.size}px`}
         onChange={number('size')}
@@ -849,7 +879,7 @@ function CrosshairPicker() {
       />
       <Slider
         id="crosshair-thickness"
-        label="Thickness"
+        label={t('Thickness')}
         value={crosshair.thickness}
         display={`${crosshair.thickness}px`}
         onChange={number('thickness')}
@@ -858,7 +888,7 @@ function CrosshairPicker() {
       {hasLines && (
         <Slider
           id="crosshair-gap"
-          label="Centre gap"
+          label={t('Centre gap')}
           value={crosshair.gap}
           display={`${crosshair.gap}px`}
           onChange={number('gap')}
@@ -867,7 +897,7 @@ function CrosshairPicker() {
       )}
       <label className={styles.toggle}>
         <input type="checkbox" checked={crosshair.outline} onChange={event => set({ outline: event.target.checked })} />
-        Dark outline
+        {t('Dark outline')}
       </label>
       <button
         type="button"
@@ -875,7 +905,7 @@ function CrosshairPicker() {
         onClick={() => set(DEFAULT_SETTINGS.crosshair)}
         disabled={isDefault}
       >
-        Reset crosshair
+        {t('Reset crosshair')}
       </button>
     </div>
   );
@@ -888,12 +918,14 @@ const PRACTICE_LABELS = {
 };
 
 function PracticeSummary({ practice }) {
-  if (!practice.enabled) return 'Off';
+  const t = useT();
+  if (!practice.enabled) return t('Off');
   return `${practice.duration}s · ${practice.size}× · ${practice.speed}×`;
 }
 
 // Practice: pick a length, target size and speed for any mode. Runs aren't saved anywhere.
 function PracticePicker() {
+  const t = useT();
   const { settings, setSettings } = useGame();
   const practice = settings.practice;
   const set = patch => setSettings(current => ({ ...current, practice: { ...current.practice, ...patch } }));
@@ -902,15 +934,16 @@ function PracticePicker() {
     <div className={styles.practicePicker}>
       <label className={styles.toggle}>
         <input type="checkbox" checked={practice.enabled} onChange={event => set({ enabled: event.target.checked })} />
-        Practice mode
+        {t('Practice mode')}
       </label>
       <p className={styles.fieldHint}>
-        Tune any mode to warm up or drill a weakness. Practice runs don't count towards your stats, bests or the
-        leaderboard. Length applies to timed modes.
+        {t(
+          "Tune any mode to warm up or drill a weakness. Practice runs don't count towards your stats, bests or the leaderboard. Length applies to timed modes."
+        )}
       </p>
       {Object.entries(PRACTICE_OPTIONS).map(([key, options]) => (
         <fieldset key={key} className={styles.segmentGroup} disabled={!practice.enabled}>
-          <legend className={styles.fieldLegend}>{PRACTICE_LABELS[key].title}</legend>
+          <legend className={styles.fieldLegend}>{t(PRACTICE_LABELS[key].title)}</legend>
           <div className={styles.segments}>
             {options.map(option => (
               <label key={option} className={styles.segment}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { track } from '../../analytics';
+import { useT } from '../../i18n';
 import { THEMES } from '../../themes';
 import { useGame } from '../Context';
 import { renderScoreCard } from './draw';
@@ -9,11 +10,12 @@ const canCopyImage = () => typeof window.ClipboardItem === 'function' && typeof 
 
 // Results button that opens a preview of the score card with save, copy and share.
 export default function ScoreCardButton({ run }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={styles.openButton} onClick={() => setOpen(true)}>
-        Score card image
+        {t('Score card image')}
       </button>
       {open && <ScoreCardDialog run={run} onClose={() => setOpen(false)} />}
     </>
@@ -21,6 +23,7 @@ export default function ScoreCardButton({ run }) {
 }
 
 function ScoreCardDialog({ run, onClose }) {
+  const t = useT();
   const { settings } = useGame();
   // Fields, not the object: the results screen builds a fresh `run` on every render.
   const { score, modeName, accuracy, bestStreak, hits, newBest, rankLabel, rankColor } = run;
@@ -86,16 +89,16 @@ function ScoreCardDialog({ run, onClose }) {
     >
       <div className={styles.body}>
         <header className={styles.header}>
-          <h2 id="score-card-title">Score card</h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="Close score card">
+          <h2 id="score-card-title">{t('Score card')}</h2>
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t('Close')}>
             ✕
           </button>
         </header>
         <div className={styles.preview}>
           {card ? (
-            <img src={card.url} alt={`FPS Dojo ${modeName} score card: ${score}`} width="1200" height="630" />
+            <img src={card.url} alt={t('FPS Dojo {mode} score card: {score}', { mode: modeName, score })} width="1200" height="630" />
           ) : (
-            <span className={styles.drawing}>Drawing your card…</span>
+            <span className={styles.drawing}>{t('Drawing your card…')}</span>
           )}
         </div>
         <div className={styles.actions}>
@@ -106,20 +109,20 @@ function ScoreCardDialog({ run, onClose }) {
             aria-disabled={!card}
             onClick={() => track('share', { where: 'results', network: 'image_save' })}
           >
-            Save image
+            {t('Save image')}
           </a>
           {canCopyImage() && (
             <button type="button" className={styles.action} onClick={copy} disabled={!card}>
-              {copied ? 'Copied' : 'Copy image'}
+              {copied ? t('Copied') : t('Copy image')}
             </button>
           )}
           {canShare && (
             <button type="button" className={styles.action} onClick={share}>
-              Share…
+              {t('Share…')}
             </button>
           )}
         </div>
-        <p className={styles.hint}>Paste it into Discord, X or a group chat.</p>
+        <p className={styles.hint}>{t('Paste it into Discord, X or a group chat.')}</p>
       </div>
     </dialog>
   );

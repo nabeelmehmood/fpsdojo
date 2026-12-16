@@ -37,6 +37,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Japanese breaks between phrases where the browser can tell them apart. */
+:lang(ja) body {
+  word-break: auto-phrase;
+}
+
+/* Korean breaks between words, not anywhere in them. */
+:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 button,
 input {
   font: inherit;

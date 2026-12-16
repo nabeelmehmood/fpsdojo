@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { track } from '../../analytics';
 import { promptInstall, useCanInstall } from '../../install';
+import { useT } from '../../i18n';
 import { MODES } from '../../game/modes';
 import { GAMES } from '../../game/sensitivity';
 import { THEMES } from '../../themes';
@@ -41,8 +42,6 @@ function feedbackUrl(gameInfo, topic) {
   return `${FEEDBACK_FORM_URL}?${params}`;
 }
 
-const DEFAULT_TEXT = 'FPS Dojo is a free browser aim trainer for FPS warmups. 8 modes, 9 themes and leaderboards.';
-
 const canNativeShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
 function shareLinks(text) {
@@ -79,16 +78,18 @@ export function nativeShare(text, where) {
 }
 
 // Row of share targets. `text` is the message posted with the link (a score, or the default pitch).
-export function ShareButtons({ text = DEFAULT_TEXT, where = 'menu' }) {
+export function ShareButtons({ text, where = 'menu' }) {
+  const t = useT();
+  const message = text ?? t('FPS Dojo is a free browser aim trainer for FPS warmups. 8 modes, 9 themes and leaderboards.');
   const [copied, copy] = useCopyLink(where);
   return (
     <div className={styles.shareRow}>
       {canNativeShare() && (
-        <button type="button" className={styles.pill} onClick={() => nativeShare(text, where)}>
-          Share…
+        <button type="button" className={styles.pill} onClick={() => nativeShare(message, where)}>
+          {t('Share…')}
         </button>
       )}
-      {shareLinks(text).map(({ label, href }) => (
+      {shareLinks(message).map(({ label, href }) => (
         <a
           key={label}
           className={styles.pill}
@@ -101,24 +102,25 @@ export function ShareButtons({ text = DEFAULT_TEXT, where = 'menu' }) {
         </a>
       ))}
       <button type="button" className={styles.pill} onClick={copy}>
-        {copied ? 'Copied' : 'Copy link'}
+        {copied ? t('Copied') : t('Copy link')}
       </button>
     </div>
   );
 }
 
-export function scoreShareText(score, modeName) {
-  return `I scored ${score} in FPS Dojo (${modeName}). Can you beat it?`;
+export function scoreShareText(t, score, modeName) {
+  return t('I scored {score} in FPS Dojo ({mode}). Can you beat it?', { score, mode: modeName });
 }
 
 // Plain links, so search engines can follow them to the game pages too.
 export function GameLinks() {
+  const t = useT();
   return (
     <section aria-labelledby="games-title" className={styles.section}>
       <h3 id="games-title" className={styles.heading}>
-        Train for your game
+        {t('Train for your game')}
       </h3>
-      <p className={styles.text}>Convert your sensitivity and get a short warmup for the game you play.</p>
+      <p className={styles.text}>{t('Convert your sensitivity and get a short warmup for the game you play.')}</p>
       <div className={styles.shareRow}>
         {GAMES.map(({ id, slug, short }) => (
           <a
@@ -131,64 +133,72 @@ export function GameLinks() {
           </a>
         ))}
       </div>
-      <p className={styles.text}>Unofficial: not affiliated with these games or their publishers.</p>
+      <p className={styles.text}>{t('Unofficial: not affiliated with these games or their publishers.')}</p>
     </section>
   );
 }
 
-export function ShareAndFeedback() {
+// Feedback form link, filled in with what the player is looking at.
+export function useFeedbackUrl(topic) {
   const { game, settings } = useGame();
+  const { language } = useT();
+  return feedbackUrl(`${MODES[game.mode].name} · ${THEMES[settings.theme].name} · ${browserSummary()} · ${language}`, topic);
+}
+
+export function ShareAndFeedback() {
+  const t = useT();
+  const feedback = useFeedbackUrl();
+  const bugReport = useFeedbackUrl(BUG_TOPIC);
   const canInstall = useCanInstall();
-  const gameInfo = `${MODES[game.mode].name} · ${THEMES[settings.theme].name} · ${browserSummary()}`;
   return (
     <div className={styles.shareAndFeedback}>
       <section aria-labelledby="share-title" className={styles.section}>
         <h3 id="share-title" className={styles.heading}>
-          Share FPS Dojo
-        </h3>
+          {t('Share FPS Dojo')}
+</h3>
         <ShareButtons />
       </section>
       {canInstall && (
         <section aria-labelledby="install-title" className={styles.section}>
           <h3 id="install-title" className={styles.heading}>
-            Install FPS Dojo
-          </h3>
-          <p className={styles.text}>Open it from your desktop or taskbar, in its own window, before a session.</p>
+            {t('Install FPS Dojo')}
+</h3>
+          <p className={styles.text}>{t('Open it from your desktop or taskbar, in its own window, before a session.')}</p>
           <div className={styles.shareRow}>
             <button type="button" className={`${styles.pill} ${styles.primary}`} onClick={promptInstall}>
-              Install app
+              {t('Install app')}
             </button>
           </div>
         </section>
       )}
       <section aria-labelledby="feedback-title" className={styles.section}>
         <h3 id="feedback-title" className={styles.heading}>
-          Feedback
+          {t('Feedback')}
         </h3>
         <p className={styles.text}>
-          Ideas, a mode you&apos;d like, or found a bug? I read everything, so get in touch.
+          {t("Ideas, a mode you'd like, or found a bug? I read everything, so get in touch.")}
         </p>
         <div className={styles.shareRow}>
           <a
             className={`${styles.pill} ${styles.primary}`}
-            href={feedbackUrl(gameInfo)}
+            href={feedback}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track('feedback_open', { topic: 'feedback' })}
           >
-            Send feedback
+            {t('Send feedback')}
           </a>
           <a
             className={styles.pill}
-            href={feedbackUrl(gameInfo, BUG_TOPIC)}
+            href={bugReport}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track('feedback_open', { topic: 'bug' })}
           >
-            Report a bug
+            {t('Report a bug')}
           </a>
         </div>
-        <p className={styles.privacy}>Visits are counted anonymously with Umami: no cookies, nothing personal.</p>
+        <p className={styles.privacy}>{t('Visits are counted anonymously with Umami: no cookies, nothing personal.')}</p>
       </section>
     </div>
   );

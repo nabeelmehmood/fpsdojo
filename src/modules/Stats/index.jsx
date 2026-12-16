@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatAccuracy } from '../../game/scoring';
 import { MODES } from '../../game/modes';
 import { describePattern } from '../../game/missMap';
+import { rich, useT } from '../../i18n';
 import { rankFor } from '../../game/ranks';
 import RankBadge from '../Rank';
 import { useGame } from '../Context';
@@ -14,13 +15,18 @@ const average = values => values.reduce((sum, value) => sum + value, 0) / values
 
 // Recent form for one mode: tiles, a chart of the kept runs against the best, and the trend.
 export default function StatsPanel({ mode }) {
+  const t = useT();
   const { game } = useGame();
   const history = game.history[mode];
   const runs = history?.runs ?? [];
   const bestRun = game.bestRuns[mode];
 
   if (runs.length === 0) {
-    return <p className={styles.empty}>No finished {MODES[mode].name} runs yet. Finish one and your stats show up here.</p>;
+    return (
+      <p className={styles.empty}>
+        {t('No finished {mode} runs yet. Finish one and your stats show up here.', { mode: MODES[mode].name })}
+      </p>
+    );
   }
 
   const recent = runs.slice(-RECENT);
@@ -33,26 +39,31 @@ export default function StatsPanel({ mode }) {
   return (
     <div className={styles.stats}>
       <p className={styles.rankLine}>
-        Your rank <RankBadge rank={rankFor(mode, best)} showNext />
+        {t('Your rank')} <RankBadge rank={rankFor(mode, best)} showNext />
       </p>
       <dl className={styles.tiles}>
-        <Tile label="Best" value={best} />
-        <Tile label="Average" value={Math.round(average(recent.map(run => run.score)))} />
-        <Tile label="Accuracy" value={formatAccuracy(hits, clicks)} />
-        <Tile label="Time per hit" value={timed.length ? `${Math.round(average(timed))}ms` : '–'} />
-        <Tile label="Best streak" value={Math.max(0, ...runs.map(run => run.bestStreak ?? 0))} />
-        <Tile label="Runs" value={history.count} />
+        <Tile label={t('Best')} value={best} />
+        <Tile label={t('Average')} value={Math.round(average(recent.map(run => run.score)))} />
+        <Tile label={t('Accuracy')} value={formatAccuracy(hits, clicks)} />
+        <Tile label={t('Time per hit')} value={timed.length ? `${Math.round(average(timed))}ms` : '–'} />
+        <Tile label={t('Best streak')} value={Math.max(0, ...runs.map(run => run.bestStreak ?? 0))} />
+        <Tile label={t('Runs')} value={history.count} />
       </dl>
       <UsualMiss runs={recent} />
       <ScoreChart key={mode} runs={runs} best={best} />
       <Trend scores={runs.map(run => run.score)} />
-      <p className={styles.note}>Average, accuracy and time per hit cover your last {recent.length} runs. Stats stay in this browser.</p>
+      <p className={styles.note}>
+        {t('Average, accuracy and time per hit cover your last {count} runs. Stats stay in this browser.', {
+          count: recent.length
+        })}
+      </p>
     </div>
   );
 }
 
 // The miss pattern that shows up most across recent runs, when it's a real habit (3+ runs).
 function UsualMiss({ runs }) {
+  const t = useT();
   const counts = new Map();
   for (const { missPattern } of runs) {
     if (missPattern && !['none', 'few', 'even'].includes(missPattern)) counts.set(missPattern, (counts.get(missPattern) ?? 0) + 1);
@@ -61,7 +72,14 @@ function UsualMiss({ runs }) {
   if (!pattern || times < 3) return null;
   return (
     <p className={styles.usualMiss}>
-      Usual miss: <strong>{describePattern(pattern)}</strong> ({times} of your last {runs.length} runs)
+      {rich(
+        t('Usual miss: <b>{pattern}</b> ({times} of your last {count} runs)', {
+          pattern: describePattern(pattern, t),
+          times,
+          count: runs.length
+        }),
+        { b: text => <strong>{text}</strong> }
+      )}
     </p>
   );
 }
@@ -80,6 +98,7 @@ const HEIGHT = 130;
 const PAD = { top: 12, right: 10, bottom: 18, left: 36 };
 
 function ScoreChart({ runs, best }) {
+  const t = useT();
   // `entry` changes each time the pointer arrives, so the marker appears at that run and only glides after.
   const [hover, setHover] = useState({ index: 0, on: false, entry: 0 });
   const scores = runs.map(run => run.score);
@@ -108,7 +127,7 @@ function ScoreChart({ runs, best }) {
   return (
     <figure className={styles.chart} data-hover={hover.on}>
       <div className={styles.plot} onPointerMove={followPointer} onPointerDown={followPointer} onPointerLeave={endHover}>
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Scores of your last ${scores.length} runs`}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t('Scores of your last {count} runs', { count: scores.length })}>
           <defs>
             <linearGradient id="score-area" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="var(--accent)" stopOpacity="0.3" />
@@ -165,16 +184,23 @@ function ScoreChart({ runs, best }) {
             aria-hidden="true"
           >
             <span className={styles.tipScore}>{run.score}</span>
-            <span>{run.score === best ? 'Your best' : `${best - run.score} below your best`}</span>
+            <span>{run.score === best ? t('Your best') : t('{points} below your best', { points: best - run.score })}</span>
             <span>
-              {hover.index === last ? 'Latest run' : `${last - hover.index} ${last - hover.index === 1 ? 'run' : 'runs'} ago`} ·{' '}
+              {hover.index === last
+                ? t('Latest run')
+                : last - hover.index === 1
+                  ? t('1 run ago')
+                  : t('{count} runs ago', { count: last - hover.index })}{' '}
+              ·{' '}
               {formatAccuracy(run.hits, run.clicks)}
             </span>
           </div>
         )}
       </div>
       <figcaption className={styles.caption}>
-        Last {scores.length} {scores.length === 1 ? 'run' : 'runs'}, oldest on the left · dashed line is your best
+        {scores.length === 1
+          ? t('Your only run so far · dashed line is your best')
+          : t('Last {count} runs, oldest on the left · dashed line is your best', { count: scores.length })}
       </figcaption>
     </figure>
   );
@@ -182,8 +208,9 @@ function ScoreChart({ runs, best }) {
 
 // Last TREND runs against the TREND before them.
 function Trend({ scores }) {
+  const t = useT();
   if (scores.length < TREND * 2) {
-    return <p className={styles.trend}>Play {TREND * 2 - scores.length} more to see your trend.</p>;
+    return <p className={styles.trend}>{t('Play {count} more to see your trend.', { count: TREND * 2 - scores.length })}</p>;
   }
   const now = average(scores.slice(-TREND));
   const before = average(scores.slice(-TREND * 2, -TREND));
@@ -192,8 +219,10 @@ function Trend({ scores }) {
   return (
     <p className={styles.trend} data-direction={direction}>
       {direction === 'flat'
-        ? `Level with your previous ${TREND} runs.`
-        : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on your previous ${TREND} runs.`}
+        ? t('Level with your previous {count} runs.', { count: TREND })
+        : change > 0
+          ? t('Up {percent}% on your previous {count} runs.', { percent: change, count: TREND })
+          : t('Down {percent}% on your previous {count} runs.', { percent: -change, count: TREND })}
     </p>
   );
 }

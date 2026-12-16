@@ -123,10 +123,11 @@
   overflow: hidden;
   font-family: var(--font-display);
   font-size: 17px;
+  line-height: 1.15;
+  text-align: right;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .summary .badge {
@@ -224,6 +225,7 @@
 
 .tagline {
   margin: 8px 0 0;
+  text-wrap: balance;
   font-size: 14px;
   color: var(--muted);
 }
@@ -711,6 +713,7 @@
 
 .escHint {
   margin: 0;
+  text-wrap: balance;
   font-size: 12px;
   text-align: center;
   color: var(--muted);
@@ -1159,6 +1162,7 @@
 
 .currentModeSwap {
   display: block;
+  text-wrap: balance;
   animation: fadeIn 0.3s ease-out;
 }
 

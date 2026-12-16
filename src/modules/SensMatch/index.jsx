@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
 import { track } from '../../analytics';
 import { cmPer360, degreesPerCount, DPI_LIMITS, gameById, GAMES, SENS_LIMITS } from '../../game/sensitivity';
+import { rich, useT } from '../../i18n';
 import { useGame } from '../Context';
 import styles from './index.module.css';
 
 // Settings control: copy another game's sensitivity so FPS Dojo turns exactly the same amount per
 // mouse movement. While matched, it replaces the sensitivity slider.
 export default function SensMatch() {
+  const t = useT();
   const { settings, setSettings } = useGame();
   const [editing, setEditing] = useState(false);
   const matched = settings.gameSens;
@@ -16,19 +18,21 @@ export default function SensMatch() {
     const cm = cmPer360(degreesPerCount(matched), matched.dpi);
     return (
       <div className={styles.matched}>
-        <span className={styles.label}>Sensitivity</span>
+        <span className={styles.label}>{t('Sensitivity')}</span>
         <p className={styles.summary}>
-          Matched to <strong>{game.name}</strong> at <strong>{matched.value}</strong>
+          {rich(t('Matched to <b>{game}</b> at <b>{value}</b>', { game: game.name, value: matched.value }), {
+            b: text => <strong>{text}</strong>
+          })}
         </p>
         <p className={styles.detail}>
-          {cm.toFixed(1)} cm per 360° at {matched.dpi} DPI
+          {t('{cm} cm per 360° at {dpi} DPI', { cm: cm.toFixed(1), dpi: matched.dpi })}
         </p>
         <div className={styles.actions}>
           <button type="button" className={styles.link} onClick={() => setEditing(true)}>
-            Change
+            {t('Change')}
           </button>
           <button type="button" className={styles.link} onClick={() => setSettings(current => ({ ...current, gameSens: null }))}>
-            Use the slider instead
+            {t('Use the slider instead')}
           </button>
         </div>
       </div>
@@ -38,7 +42,7 @@ export default function SensMatch() {
   if (!editing) {
     return (
       <button type="button" className={styles.link} onClick={() => setEditing(true)}>
-        Match my sensitivity from another game
+        {t('Match my sensitivity from another game')}
       </button>
     );
   }
@@ -58,6 +62,7 @@ export default function SensMatch() {
 }
 
 function MatchForm({ initial, onCancel, onApply }) {
+  const t = useT();
   const id = useId();
   const [game, setGame] = useState(initial?.game ?? GAMES[0].id);
   const [value, setValue] = useState(initial ? String(initial.value) : '');
@@ -75,10 +80,10 @@ function MatchForm({ initial, onCancel, onApply }) {
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <span className={styles.label}>Match my sensitivity</span>
+      <span className={styles.label}>{t('Match my sensitivity')}</span>
       <label className={styles.field} htmlFor={`${id}-game`}>
-        Game
-        <select id={`${id}-game`} value={game} onChange={event => setGame(event.target.value)}>
+        {t('Game')}
+<select id={`${id}-game`} value={game} onChange={event => setGame(event.target.value)}>
           {GAMES.map(option => (
             <option key={option.id} value={option.id}>
               {option.name}
@@ -88,21 +93,21 @@ function MatchForm({ initial, onCancel, onApply }) {
       </label>
       <div className={styles.row}>
         <label className={styles.field} htmlFor={`${id}-sens`}>
-          In-game sensitivity
+          {t('In-game sensitivity')}
           <input
             id={`${id}-sens`}
             type="number"
             inputMode="decimal"
             step="any"
             min={SENS_LIMITS.min}
-            placeholder={`e.g. ${gameById(game).example}`}
+            placeholder={t('e.g. {example}', gameById(game))}
             value={value}
             aria-invalid={value !== '' && !validSens}
             onChange={event => setValue(event.target.value)}
           />
         </label>
         <label className={styles.field} htmlFor={`${id}-dpi`}>
-          Mouse DPI
+          {t('Mouse DPI')}
           <input
             id={`${id}-dpi`}
             type="number"
@@ -116,16 +121,19 @@ function MatchForm({ initial, onCancel, onApply }) {
         </label>
       </div>
       <p className={styles.detail}>
-        {preview === null ? 'Enter your sensitivity to see your cm/360.' : `${preview.toFixed(1)} cm per 360°.`} DPI only
-        sets the cm/360 shown here; the match itself doesn&apos;t depend on it. Raw mouse input gets turned on so the
-        browser doesn&apos;t change your mouse speed.
+        {preview === null
+          ? t('Enter your sensitivity to see your cm/360.')
+          : t('{cm} cm per 360°.', { cm: preview.toFixed(1) })}{' '}
+        {t(
+          "DPI only sets the cm/360 shown here; the match itself doesn't depend on it. Raw mouse input gets turned on so the browser doesn't change your mouse speed."
+        )}
       </p>
       <div className={styles.actions}>
         <button type="submit" className={styles.apply} disabled={!validSens || !validDpi}>
-          Apply
+          {t('Apply')}
         </button>
         <button type="button" className={styles.link} onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>

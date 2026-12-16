@@ -38,16 +38,20 @@ export async function registerRun(mode) {
   return data.runId;
 }
 
+const SAVE_FAILED = 'Could not save your score. Please try again.';
+
 // The server recomputes the score from the counts and checks them against the run token.
 export async function submitScore(username, { runId, hits, clicks, expired, bonus = 0 }) {
   const res = await fetch(`${API_BASE}/addScore`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, runId, hits, clicks, expired, bonus })
+  }).catch(() => {
+    throw new Error(SAVE_FAILED);
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.result || 'Could not save your score. Please try again.');
+    throw new Error(data.result || SAVE_FAILED);
   }
   // The server says what changed, e.g. "Saved 1794 to this week's board. Your all-time best of 1904 still stands."
   return data.result;

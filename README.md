@@ -50,6 +50,17 @@ badge). SEO tags, Open Graph/Twitter tags and JSON-LD structured data are in `in
 on screen, so it feels like the desktop cursor and stays consistent when you change FOV or resize.
 By default the OS pointer speed and acceleration apply; "Raw mouse input" bypasses both.
 
+## Languages
+
+The game is in English, Simplified Chinese, Spanish, Brazilian Portuguese, Japanese and Korean. It starts
+in the first of the browser's languages it has; players can switch in Settings.
+
+The English text is the key: write `t('Play again')` (`src/i18n.js`) and add the translation to every file
+in `src/locales/`. `npm test` fails when a text is missing, no longer used, or has different placeholders.
+The translations are machine-made and not checked by native speakers; the game says so and links to the
+feedback form. Mode and rank names, the score card, the signs in the scene and the pages for search stay in
+English.
+
 ## Stack
 
 - React 19 + [react-three-fiber](https://r3f.docs.pmnd.rs/) / three.js, built with Vite

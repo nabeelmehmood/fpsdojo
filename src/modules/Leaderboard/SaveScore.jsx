@@ -5,6 +5,7 @@ import { MODES } from '../../game/modes';
 import { placementOn } from '../../game/placement';
 import { calculateScore } from '../../game/scoring';
 import { profanity, USERNAME_HINT, USERNAME_PATTERN } from '../../game/username';
+import { rich, serverText, useT } from '../../i18n';
 import { readStored, writeStored } from '../../storage';
 import { useGame } from '../Context';
 import styles from './index.module.css';
@@ -16,6 +17,7 @@ const submitted = new Set();
 // Offered after every finished, ranked run, right under the score. It says where the score would
 // land, and with auto-save on (the default) a player who has saved once never has to type again.
 export default function SaveScore() {
+  const t = useT();
   const { game, settings, setSettings, leaderboardFor, loadLeaderboard, markScoreSaved, recordSavedScore } = useGame();
   const [username, setUsername] = useState(() => readStored('username', isString, ''));
   const [saving, setSaving] = useState(false);
@@ -68,13 +70,13 @@ export default function SaveScore() {
       <p className={styles.autoSaving} role="status">
         {error ? (
           <>
-            Couldn&apos;t save: {error}{' '}
+            {t("Couldn't save: {reason}", { reason: serverText(t, error) })}{' '}
             <button type="button" className={styles.inlineLink} onClick={retry}>
-              Try again
+              {t('Try again')}
             </button>
           </>
         ) : (
-          <>Saving as {savedName}…</>
+          t('Saving as {name}…', { name: savedName })
         )}
       </p>
     );
@@ -97,22 +99,24 @@ export default function SaveScore() {
   };
 
   const places = [
-    [placementOn(leaderboardFor(mode, 'week').users, score, username), 'this week'],
-    [placementOn(leaderboardFor(mode).users, score, username), 'all time']
+    [placementOn(leaderboardFor(mode, 'week').users, score, username), position => t('#{position} this week', { position })],
+    [placementOn(leaderboardFor(mode).users, score, username), position => t('#{position} all time', { position })]
   ].filter(([position]) => position !== null);
 
   return (
     <form className={styles.saveForm} onSubmit={handleSubmit} noValidate>
       <div className={styles.saveHeading}>
-        <span className={styles.saveTitle}>Get on the leaderboard</span>
+        <span className={styles.saveTitle}>{t('Get on the leaderboard')}</span>
         {places.length > 0 && (
           <span className={styles.placement}>
-            Save to be {places.map(([position, board]) => `#${position} ${board}`).join(' and ')}
+            {t('Save to be {places}', { places: t.list(places.map(([position, label]) => label(position))) })}
           </span>
         )}
       </div>
       <label htmlFor="username" className={styles.saveLabel}>
-        Your {MODES[mode].name} score of <strong>{score}</strong>, under the name
+        {rich(t('Your {mode} score of <b>{score}</b>, under the name', { mode: MODES[mode].name, score }), {
+          b: text => <strong>{text}</strong>
+        })}
       </label>
       <div className={styles.saveRow}>
         <input
@@ -120,7 +124,7 @@ export default function SaveScore() {
           className={styles.input}
           type="text"
           autoComplete="nickname"
-          placeholder="Your name"
+          placeholder={t('Your name')}
           maxLength={16}
           value={username}
           aria-invalid={Boolean(error)}
@@ -128,7 +132,7 @@ export default function SaveScore() {
           onChange={event => setUsername(event.target.value)}
         />
         <button type="submit" className={styles.saveButton} disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('Saving…') : t('Save')}
         </button>
       </div>
       <label className={styles.autoToggle}>
@@ -137,11 +141,11 @@ export default function SaveScore() {
           checked={settings.autoSave}
           onChange={event => setSettings(current => ({ ...current, autoSave: event.target.checked }))}
         />
-        Save my next runs automatically (only your best stays on the board)
+        {t('Save my next runs automatically (only your best stays on the board)')}
       </label>
       {error && (
         <p id="username-error" role="alert" className={styles.error}>
-          {error}
+          {serverText(t, error)}
         </p>
       )}
     </form>
