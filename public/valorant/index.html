@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valorant Aim Trainer – Free, With Your Exact Sensitivity | FPS Dojo</title>
+    <meta name="description" content="Free browser aim trainer that matches your Valorant sensitivity. Convert your sens to cm/360 and CS2, Apex, Overwatch 2, then warm up. Unofficial, no download." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#0d1017" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href="https://nabeelmehmood.github.io/fpsdojo/valorant/" />
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="212bfe3a-9174-43c3-941d-8bf9cc786816" data-domains="nabeelmehmood.github.io"></script>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FPS Dojo" />
+    <meta property="og:url" content="https://nabeelmehmood.github.io/fpsdojo/valorant/" />
+    <meta property="og:title" content="Valorant Aim Trainer – Free, With Your Exact Sensitivity | FPS Dojo" />
+    <meta property="og:description" content="Free browser aim trainer that matches your Valorant sensitivity. Convert your sens to cm/360 and CS2, Apex, Overwatch 2, then warm up. Unofficial, no download." />
+    <meta property="og:image" content="https://nabeelmehmood.github.io/fpsdojo/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/fpsdojo/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/fpsdojo/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/fpsdojo/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebPage","name":"Valorant Aim Trainer – Free, With Your Exact Sensitivity | FPS Dojo","url":"https://nabeelmehmood.github.io/fpsdojo/valorant/","description":"Free browser aim trainer that matches your Valorant sensitivity. Convert your sens to cm/360 and CS2, Apex, Overwatch 2, then warm up. Unofficial, no download.","isPartOf":{"@type":"WebSite","name":"FPS Dojo","url":"https://nabeelmehmood.github.io/fpsdojo/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FPS Dojo","item":"https://nabeelmehmood.github.io/fpsdojo/"},{"@type":"ListItem","position":2,"name":"Valorant","item":"https://nabeelmehmood.github.io/fpsdojo/valorant/"}]}}
+    </script>
+    <style>
+      :root { --bg: #0d1017; --panel: #151a24; --line: rgba(255, 255, 255, 0.08); --text: #e8ecf3; --muted: #8b94a7; --accent: #ffcf33; --accent-text: #1a1400; color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)) 64px; display: flex; flex-direction: column; gap: 28px; }
+      h1, h2 { font-family: Rajdhani, 'Arial Narrow', sans-serif; line-height: 1.1; margin: 0; text-wrap: balance; }
+      h1 { font-size: clamp(36px, 7vw, 56px); letter-spacing: 0.02em; }
+      h2 { font-size: 24px; letter-spacing: 0.03em; }
+      p { margin: 0; }
+      a { color: var(--accent); }
+      .crumb { font-size: 14px; color: var(--muted); }
+      .crumb a { color: var(--muted); }
+      .lead { font-size: 18px; color: var(--muted); max-width: 62ch; }
+      .play { align-self: flex-start; display: inline-block; padding: 14px 28px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-family: Rajdhani, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; }
+      .play:hover { filter: brightness(1.08); }
+      .play[hidden] { display: none; }
+      .note { font-size: 13px; color: var(--muted); }
+      section { display: flex; flex-direction: column; gap: 10px; }
+      ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+      th { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+      .tier { font-family: Rajdhani, sans-serif; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+      .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 0; list-style: none; }
+      .modes a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); text-decoration: none; }
+      .modes a:hover { border-color: var(--accent); }
+      form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+      input, select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+      input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      input[aria-invalid='true'] { border-color: #ff7a7a; }
+      .scroll { overflow-x: auto; }
+      .result { font-size: 18px; }
+      .result strong { color: var(--accent); }
+      footer { font-size: 13px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="/fpsdojo/">FPS Dojo</a> / Valorant</nav>
+      <header>
+        <h1>Valorant aim trainer with your exact sensitivity</h1>
+      </header>
+      <p class="lead">Enter your Valorant sensitivity and warm up with the same mouse movement you use in game. Free in your browser, no download or sign-up.</p>
+      <p class="note">Unofficial: FPS Dojo is not affiliated with Riot Games.</p>
+
+      <section>
+        <h2>Match your sensitivity</h2>
+        <form id="converter">
+          <label>Your game
+            <select name="game">
+              <option value="valorant" selected>Valorant</option>
+              <option value="cs2">Counter-Strike 2</option>
+              <option value="apex">Apex Legends</option>
+              <option value="overwatch">Overwatch 2</option>
+              <option value="cod">Call of Duty (MW / Warzone)</option>
+              <option value="fortnite">Fortnite</option>
+            </select>
+          </label>
+          <label>In-game sensitivity
+            <input name="sens" type="number" inputmode="decimal" step="any" min="0.001" max="1000" value="0.4" />
+          </label>
+          <label>Mouse DPI
+            <input name="dpi" type="number" inputmode="numeric" step="1" min="100" max="32000" value="800" />
+          </label>
+        </form>
+        <p class="result" id="summary" role="status"><strong>40.8 cm</strong> of mouse movement for a full turn</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Game</th><th>Same sensitivity</th></tr></thead>
+            <tbody id="matches">
+              <tr><td>Counter-Strike 2</td><td>1.273</td></tr>
+              <tr><td>Apex Legends</td><td>1.273</td></tr>
+              <tr><td>Overwatch 2</td><td>4.242</td></tr>
+              <tr><td>Call of Duty (MW / Warzone)</td><td>4.242</td></tr>
+              <tr><td>Fortnite</td><td>5.041</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="play" id="play" href="/fpsdojo/?game=valorant&amp;sens=0.4&amp;dpi=800">Play with this sensitivity</a>
+        <p class="note">Needs a computer with a mouse. Opens the game with raw mouse input on, so your system's pointer speed doesn't change the match.</p>
+      </section>
+
+      <section>
+        <h2>A short warmup before you queue</h2>
+        <p>Each run takes one minute. Play each of these once or twice, and slow down whenever you start missing.</p>
+        <ul>
+          <li><a href="/fpsdojo/modes/microshot/">Microshot</a>: Small corrections onto a head that is already near your crosshair.</li>
+          <li><a href="/fpsdojo/modes/gridshot/">Gridshot</a>: Quick, clean flicks between several targets.</li>
+          <li><a href="/fpsdojo/modes/popin/">Pop-in</a>: Reacting to someone who shows for a moment, like a jiggle peek.</li>
+          <li><a href="/fpsdojo/modes/strafe/">Strafe</a>: Clicking on a target that keeps moving sideways.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Common Valorant sensitivities</h2>
+        <p>At 800 DPI. cm/360 is how far you move the mouse to turn all the way around.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Valorant</th><th>cm/360</th><th>CS2</th><th>Apex</th><th>Overwatch 2</th><th>Call of Duty</th><th>Fortnite</th></tr></thead>
+            <tbody>
+              <tr><td>0.2</td><td>81.6</td><td>0.64</td><td>0.64</td><td>2.12</td><td>2.12</td><td>2.52</td></tr>
+              <tr><td>0.25</td><td>65.3</td><td>0.80</td><td>0.80</td><td>2.65</td><td>2.65</td><td>3.15</td></tr>
+              <tr><td>0.3</td><td>54.4</td><td>0.95</td><td>0.95</td><td>3.18</td><td>3.18</td><td>3.78</td></tr>
+              <tr><td>0.35</td><td>46.7</td><td>1.11</td><td>1.11</td><td>3.71</td><td>3.71</td><td>4.41</td></tr>
+              <tr><td>0.4</td><td>40.8</td><td>1.27</td><td>1.27</td><td>4.24</td><td>4.24</td><td>5.04</td></tr>
+              <tr><td>0.5</td><td>32.7</td><td>1.59</td><td>1.59</td><td>5.30</td><td>5.30</td><td>6.30</td></tr>
+              <tr><td>0.6</td><td>27.2</td><td>1.91</td><td>1.91</td><td>6.36</td><td>6.36</td><td>7.56</td></tr>
+              <tr><td>0.8</td><td>20.4</td><td>2.55</td><td>2.55</td><td>8.48</td><td>8.48</td><td>10.08</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>How the match works</h2>
+        <p>Every game turns your view by a fixed angle for each step your mouse reports, multiplied by your sensitivity. FPS Dojo uses Valorant's angle, so the same hand movement turns you the same amount here. It covers normal aiming, not scoped or aim-down-sights sensitivity. Your DPI is only needed for the cm/360 figure.</p>
+        <p>Valorant turns further per point of sensitivity than the other games here, so its numbers look much lower for the same mouse movement.</p>
+      </section>
+
+      <section>
+        <h2>Other games</h2>
+        <ul class="modes">
+          <li><a href="/fpsdojo/cs2/">CS2</a></li>
+          <li><a href="/fpsdojo/apex-legends/">Apex</a></li>
+          <li><a href="/fpsdojo/overwatch-2/">Overwatch 2</a></li>
+          <li><a href="/fpsdojo/call-of-duty/">Call of Duty</a></li>
+          <li><a href="/fpsdojo/fortnite/">Fortnite</a></li>
+        </ul>
+      </section>
+
+      <p class="note">FPS Dojo is an independent project. It isn't made by, endorsed by, sponsored by or affiliated with Riot Games. Valorant is a trademark of Riot Games, Inc. All other game names and trademarks belong to their owners and are only used here to say which sensitivity is being converted.</p>
+
+      <script>
+        const YAW = {"valorant":0.07,"cs2":0.022,"apex":0.022,"overwatch":0.0066,"cod":0.0066,"fortnite":0.005555};
+        const NAMES = {"valorant":"Valorant","cs2":"Counter-Strike 2","apex":"Apex Legends","overwatch":"Overwatch 2","cod":"Call of Duty (MW / Warzone)","fortnite":"Fortnite"};
+        const form = document.getElementById('converter');
+        const summary = document.getElementById('summary');
+        const matches = document.getElementById('matches');
+        const play = document.getElementById('play');
+        const valid = input => input.value !== '' && input.checkValidity();
+
+        function update() {
+          const { game, sens, dpi } = form.elements;
+          const ok = [sens, dpi].map(input => {
+            input.setAttribute('aria-invalid', String(!valid(input)));
+            return valid(input);
+          });
+          if (ok.includes(false)) {
+            summary.textContent = ok[0] ? 'Enter your mouse DPI as a whole number from 100 to 32000.' : 'Enter your in-game sensitivity.';
+            matches.replaceChildren();
+            play.hidden = true;
+            return;
+          }
+          const degrees = YAW[game.value] * Number(sens.value);
+          const distance = document.createElement('strong');
+          distance.textContent = ((360 / degrees / Number(dpi.value)) * 2.54).toFixed(1) + ' cm';
+          summary.replaceChildren(distance, ' of mouse movement for a full turn');
+          matches.replaceChildren(
+            ...Object.keys(YAW)
+              .filter(id => id !== game.value)
+              .map(id => {
+                const row = document.createElement('tr');
+                row.insertCell().textContent = NAMES[id];
+                row.insertCell().textContent = (degrees / YAW[id]).toFixed(3);
+                return row;
+              })
+          );
+          play.hidden = false;
+          play.href = '/fpsdojo/?' + new URLSearchParams({ game: game.value, sens: sens.value, dpi: dpi.value });
+        }
+        form.addEventListener('input', update);
+        form.addEventListener('submit', event => event.preventDefault());
+        play.addEventListener('click', () => window.umami?.track('game_page_play', { page: 'valorant', game: form.elements.game.value }));
+        update();
+      </script>
+
+      <footer>FPS Dojo is a free browser aim trainer with 8 modes, 9 themes and leaderboards. <a href="/fpsdojo/">Play now</a>.</footer>
+    </main>
+  </body>
+</html>

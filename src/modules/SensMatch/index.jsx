@@ -95,7 +95,7 @@ function MatchForm({ initial, onCancel, onApply }) {
             inputMode="decimal"
             step="any"
             min={SENS_LIMITS.min}
-            placeholder="e.g. 0.4"
+            placeholder={`e.g. ${gameById(game).example}`}
             value={value}
             aria-invalid={value !== '' && !validSens}
             onChange={event => setValue(event.target.value)}

@@ -1,4 +1,5 @@
-// Writes a static page per mode to public/modes/<id>/index.html and rebuilds public/sitemap.xml.
+// Writes a static page per mode to public/modes/<id>/index.html and one per game (its
+// sensitivity converter) to public/<slug>/index.html, and rebuilds public/sitemap.xml.
 // Search engines index pages, not menu options, so each mode gets its own URL with real content.
 // Runs before every build (npm "prebuild"); run it by hand with `npm run pages`.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,6 +21,7 @@ const { MODE_IDS, MODES } = await import('../src/game/modes.js');
 const { SITE_DOMAIN, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } = await import('../src/umami.js');
 const { DIVISIONS, RANK_STEPS, TIERS } = await import('../src/game/ranks.js');
 const { GAME_DURATION, MAX_STREAK_BONUS, POINTS, STREAK_STEP } = await import('../src/game/scoring.js');
+const { cmPer360, degreesPerCount, DPI_LIMITS, gameById, GAMES, SENS_LIMITS } = await import('../src/game/sensitivity.js');
 const { THEME_IDS } = await import('../src/themes.js');
 
 const SITE = 'https://nabeelmehmood.github.io/fpsdojo/';
@@ -119,15 +121,8 @@ function scoringItems(mode) {
   return items;
 }
 
-function page(id) {
-  const mode = MODES[id];
-  const content = CONTENT[id];
-  const url = `${SITE}modes/${id}/`;
-  const title = `${mode.name} – free ${content.keyword} in your browser | FPS Dojo`;
-  const description = `Play ${mode.name} free in your browser. ${mode.description} No download, no sign-up.`;
-  const ranks = TIERS.map(tier => ({ ...tier, steps: RANK_STEPS[id].filter(step => step.id === tier.id) }));
-  const others = MODE_IDS.filter(other => other !== id);
-
+// The page around `body`: head, search and preview tags, styles, breadcrumb and footer.
+function layout({ url, crumb, title, description, body }) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -165,7 +160,7 @@ function page(id) {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'FPS Dojo', item: SITE },
-            { '@type': 'ListItem', position: 2, name: mode.name, item: url }
+            { '@type': 'ListItem', position: 2, name: crumb, item: url }
           ]
         }
       })}
@@ -185,6 +180,7 @@ function page(id) {
       .lead { font-size: 18px; color: var(--muted); max-width: 62ch; }
       .play { align-self: flex-start; display: inline-block; padding: 14px 28px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-family: Rajdhani, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; }
       .play:hover { filter: brightness(1.08); }
+      .play[hidden] { display: none; }
       .note { font-size: 13px; color: var(--muted); }
       section { display: flex; flex-direction: column; gap: 10px; }
       ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
@@ -195,13 +191,41 @@ function page(id) {
       .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 0; list-style: none; }
       .modes a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); text-decoration: none; }
       .modes a:hover { border-color: var(--accent); }
+      form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+      input, select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+      input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      input[aria-invalid='true'] { border-color: #ff7a7a; }
+      .scroll { overflow-x: auto; }
+      .result { font-size: 18px; }
+      .result strong { color: var(--accent); }
       footer { font-size: 13px; color: var(--muted); }
     </style>
   </head>
   <body>
     <main>
-      <nav class="crumb" aria-label="Breadcrumb"><a href="${BASE}">FPS Dojo</a> / ${escape(mode.name)}</nav>
-      <header>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="${BASE}">FPS Dojo</a> / ${escape(crumb)}</nav>
+${body}
+
+      <footer>FPS Dojo is a free browser aim trainer with ${MODE_IDS.length} modes, ${THEME_IDS.length} themes and leaderboards. <a href="${BASE}">Play now</a>.</footer>
+    </main>
+  </body>
+</html>
+`;
+}
+
+function page(id) {
+  const mode = MODES[id];
+  const content = CONTENT[id];
+  const ranks = TIERS.map(tier => ({ ...tier, steps: RANK_STEPS[id].filter(step => step.id === tier.id) }));
+  const others = MODE_IDS.filter(other => other !== id);
+
+  return layout({
+    url: `${SITE}modes/${id}/`,
+    crumb: mode.name,
+    title: `${mode.name} – free ${content.keyword} in your browser | FPS Dojo`,
+    description: `Play ${mode.name} free in your browser. ${mode.description} No download, no sign-up.`,
+    body: `      <header>
         <h1>${escape(mode.name)}: ${escape(content.keyword)}</h1>
       </header>
       <p class="lead">${escape(mode.description)} Free in your browser, no download or sign-up.</p>
@@ -244,16 +268,226 @@ function page(id) {
         </ul>
       </section>
 
-      <footer>FPS Dojo is a free browser aim trainer with ${MODE_IDS.length} modes, ${THEME_IDS.length} themes and leaderboards. <a href="${BASE}">Play now</a>.</footer>
-    </main>
-  </body>
-</html>
-`;
+      <section>
+        <h2>Train with your game's sensitivity</h2>
+        <ul class="modes">
+          ${gameLinks(GAMES)}
+        </ul>
+      </section>`
+  });
+}
+
+// Per-game copy. `routine` is [mode, why it helps in this game]; `scale` is what to know about its numbers.
+const GAME_CONTENT = {
+  valorant: {
+    common: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.8],
+    owner: 'Riot Games',
+    legal: 'Valorant is a trademark of Riot Games, Inc.',
+    scale: 'Valorant turns further per point of sensitivity than the other games here, so its numbers look much lower for the same mouse movement.',
+    routine: [
+      ['microshot', 'Small corrections onto a head that is already near your crosshair.'],
+      ['gridshot', 'Quick, clean flicks between several targets.'],
+      ['popin', 'Reacting to someone who shows for a moment, like a jiggle peek.'],
+      ['strafe', 'Clicking on a target that keeps moving sideways.']
+    ]
+  },
+  cs2: {
+    common: [0.6, 0.8, 1, 1.2, 1.5, 1.8, 2, 2.5],
+    owner: 'Valve',
+    legal: 'Counter-Strike is a trademark of Valve Corporation.',
+    scale: 'This uses the default m_yaw of 0.022. Apex Legends has the same scale, so your number carries over unchanged.',
+    routine: [
+      ['microshot', 'Fine-tuning onto a head when your crosshair placement is nearly right.'],
+      ['spidershot', 'Snapping to someone off your angle, then back to where you were holding.'],
+      ['popin', 'Taking the shot when someone peeks for a split second.'],
+      ['gridshot', 'Moving cleanly between several opponents on a site.']
+    ]
+  },
+  apex: {
+    common: [0.8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3],
+    owner: 'Electronic Arts or Respawn Entertainment',
+    legal: 'Apex Legends is a trademark of Electronic Arts Inc.',
+    scale: 'Apex Legends has the same scale as Counter-Strike 2, so your number carries over unchanged.',
+    routine: [
+      ['strafe', 'Staying on someone who strafes left and right through a whole fight.'],
+      ['bounce', 'Following players who jump and change direction.'],
+      ['gridshot', 'Switching targets quickly when a full squad pushes you.'],
+      ['survival', 'Keeping your accuracy up in long fights.']
+    ]
+  },
+  overwatch: {
+    common: [2, 2.5, 3, 4, 5, 6, 8, 10],
+    owner: 'Blizzard Entertainment',
+    legal: 'Overwatch is a trademark of Blizzard Entertainment, Inc.',
+    scale: 'Overwatch 2 has the same scale as Call of Duty, so your number carries over unchanged.',
+    routine: [
+      ['bounce', 'Tracking heroes who jump, dash and change direction.'],
+      ['skeet', 'Hitting targets that are flying or have been launched into the air.'],
+      ['strafe', 'Staying on a target that strafes at close range.'],
+      ['microshot', 'Precise corrections for headshots on hitscan heroes.']
+    ]
+  },
+  cod: {
+    common: [2, 3, 4, 5, 6, 7, 8, 10],
+    owner: 'Activision',
+    legal: 'Call of Duty is a trademark of Activision Publishing, Inc.',
+    scale: 'Call of Duty has the same scale as Overwatch 2, so your number carries over unchanged.',
+    routine: [
+      ['popin', 'Reacting first when someone appears in a doorway or window.'],
+      ['gridshot', 'Clearing several targets in a row without slowing down.'],
+      ['strafe', 'Hitting players who slide or strafe across your view.'],
+      ['survival', 'Staying accurate as the pace keeps rising.']
+    ]
+  },
+  fortnite: {
+    common: [4, 5, 6, 7, 8, 9, 10, 12],
+    owner: 'Epic Games',
+    legal: 'Fortnite is a trademark of Epic Games, Inc.',
+    scale: 'Fortnite shows sensitivity as a percentage. Enter the number without the % sign, so 7 for 7%. Its slider moves in steps of 0.1%, so round a converted value to one decimal.',
+    routine: [
+      ['popin', 'Taking the shot in the moment an edit opens.'],
+      ['skeet', 'Hitting players who are falling or jumping between builds.'],
+      ['gridshot', 'Quick flicks between targets at close range.'],
+      ['strafe', 'Staying on a player who keeps moving sideways.']
+    ]
+  }
+};
+
+const gameLinks = games =>
+  games.map(game => `<li><a href="${BASE}${game.slug}/">${escape(game.short)}</a></li>`).join('\n          ');
+
+// A sensitivity in `to` that turns as far per mouse count as `value` does in `from`.
+const convert = (value, from, to) => (value * gameById(from).yaw) / gameById(to).yaw;
+
+function gamePage({ id, slug, short, example }) {
+  const { common, owner, legal, scale, routine } = GAME_CONTENT[id];
+  const others = GAMES.filter(game => game.id !== id);
+  const cm = value => cmPer360(degreesPerCount({ game: id, value }), 800).toFixed(1);
+  return layout({
+    url: `${SITE}${slug}/`,
+    crumb: short,
+    title: `${short} Aim Trainer – Free, With Your Exact Sensitivity | FPS Dojo`,
+    description: `Free browser aim trainer that matches your ${short} sensitivity. Convert your sens to cm/360 and ${others.slice(0, 3).map(game => game.short).join(', ')}, then warm up. Unofficial, no download.`,
+    body: `      <header>
+        <h1>${short} aim trainer with your exact sensitivity</h1>
+      </header>
+      <p class="lead">Enter your ${short} sensitivity and warm up with the same mouse movement you use in game. Free in your browser, no download or sign-up.</p>
+      <p class="note">Unofficial: FPS Dojo is not affiliated with ${owner}.</p>
+
+      <section>
+        <h2>Match your sensitivity</h2>
+        <form id="converter">
+          <label>Your game
+            <select name="game">
+              ${GAMES.map(game => `<option value="${game.id}"${game.id === id ? ' selected' : ''}>${escape(game.name)}</option>`).join('\n              ')}
+            </select>
+          </label>
+          <label>In-game sensitivity
+            <input name="sens" type="number" inputmode="decimal" step="any" min="${SENS_LIMITS.min}" max="${SENS_LIMITS.max}" value="${example}" />
+          </label>
+          <label>Mouse DPI
+            <input name="dpi" type="number" inputmode="numeric" step="1" min="${DPI_LIMITS.min}" max="${DPI_LIMITS.max}" value="800" />
+          </label>
+        </form>
+        <p class="result" id="summary" role="status"><strong>${cm(example)} cm</strong> of mouse movement for a full turn</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Game</th><th>Same sensitivity</th></tr></thead>
+            <tbody id="matches">
+              ${others.map(game => `<tr><td>${escape(game.name)}</td><td>${convert(example, id, game.id).toFixed(3)}</td></tr>`).join('\n              ')}
+            </tbody>
+          </table>
+        </div>
+        <a class="play" id="play" href="${BASE}?game=${id}&amp;sens=${example}&amp;dpi=800">Play with this sensitivity</a>
+        <p class="note">Needs a computer with a mouse. Opens the game with raw mouse input on, so your system's pointer speed doesn't change the match.</p>
+      </section>
+
+      <section>
+        <h2>A short warmup before you queue</h2>
+        <p>Each run takes one minute. Play each of these once or twice, and slow down whenever you start missing.</p>
+        <ul>
+          ${routine.map(([mode, why]) => `<li><a href="${BASE}modes/${mode}/">${escape(MODES[mode].name)}</a>: ${escape(why)}</li>`).join('\n          ')}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Common ${short} sensitivities</h2>
+        <p>At 800 DPI. cm/360 is how far you move the mouse to turn all the way around.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>${short}</th><th>cm/360</th>${others.map(game => `<th>${escape(game.short)}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${common.map(value => `<tr><td>${value}</td><td>${cm(value)}</td>${others.map(game => `<td>${convert(value, id, game.id).toFixed(2)}</td>`).join('')}</tr>`).join('\n              ')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>How the match works</h2>
+        <p>Every game turns your view by a fixed angle for each step your mouse reports, multiplied by your sensitivity. FPS Dojo uses ${short}'s angle, so the same hand movement turns you the same amount here. It covers normal aiming, not scoped or aim-down-sights sensitivity. Your DPI is only needed for the cm/360 figure.</p>
+        <p>${escape(scale)}</p>
+      </section>
+
+      <section>
+        <h2>Other games</h2>
+        <ul class="modes">
+          ${gameLinks(others)}
+        </ul>
+      </section>
+
+      <p class="note">FPS Dojo is an independent project. It isn't made by, endorsed by, sponsored by or affiliated with ${owner}. ${legal} All other game names and trademarks belong to their owners and are only used here to say which sensitivity is being converted.</p>
+
+      <script>
+        const YAW = ${JSON.stringify(Object.fromEntries(GAMES.map(game => [game.id, game.yaw])))};
+        const NAMES = ${JSON.stringify(Object.fromEntries(GAMES.map(game => [game.id, game.name])))};
+        const form = document.getElementById('converter');
+        const summary = document.getElementById('summary');
+        const matches = document.getElementById('matches');
+        const play = document.getElementById('play');
+        const valid = input => input.value !== '' && input.checkValidity();
+
+        function update() {
+          const { game, sens, dpi } = form.elements;
+          const ok = [sens, dpi].map(input => {
+            input.setAttribute('aria-invalid', String(!valid(input)));
+            return valid(input);
+          });
+          if (ok.includes(false)) {
+            summary.textContent = ok[0] ? 'Enter your mouse DPI as a whole number from ${DPI_LIMITS.min} to ${DPI_LIMITS.max}.' : 'Enter your in-game sensitivity.';
+            matches.replaceChildren();
+            play.hidden = true;
+            return;
+          }
+          const degrees = YAW[game.value] * Number(sens.value);
+          const distance = document.createElement('strong');
+          distance.textContent = ((360 / degrees / Number(dpi.value)) * 2.54).toFixed(1) + ' cm';
+          summary.replaceChildren(distance, ' of mouse movement for a full turn');
+          matches.replaceChildren(
+            ...Object.keys(YAW)
+              .filter(id => id !== game.value)
+              .map(id => {
+                const row = document.createElement('tr');
+                row.insertCell().textContent = NAMES[id];
+                row.insertCell().textContent = (degrees / YAW[id]).toFixed(3);
+                return row;
+              })
+          );
+          play.hidden = false;
+          play.href = '${BASE}?' + new URLSearchParams({ game: game.value, sens: sens.value, dpi: dpi.value });
+        }
+        form.addEventListener('input', update);
+        form.addEventListener('submit', event => event.preventDefault());
+        play.addEventListener('click', () => window.umami?.track('game_page_play', { page: '${id}', game: form.elements.game.value }));
+        update();
+      </script>`
+  });
 }
 
 function sitemap() {
   const urls = [
     { loc: SITE, priority: '1.0' },
+    ...GAMES.map(game => ({ loc: `${SITE}${game.slug}/`, priority: '0.8' })),
     ...MODE_IDS.map(id => ({ loc: `${SITE}modes/${id}/`, priority: '0.8' }))
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -281,5 +515,11 @@ for (const id of MODE_IDS) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL('index.html', dir), page(id));
 }
+for (const game of GAMES) {
+  if (!GAME_CONTENT[game.id]) throw new Error(`Add page copy for the game: ${game.id}`);
+  const dir = new URL(`../public/${game.slug}/`, import.meta.url);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(new URL('index.html', dir), gamePage(game));
+}
 writeFileSync(new URL('../public/sitemap.xml', import.meta.url), sitemap());
-console.log(`Wrote ${MODE_IDS.length} mode pages and the sitemap.`);
+console.log(`Wrote ${MODE_IDS.length} mode pages, ${GAMES.length} game pages and the sitemap.`);

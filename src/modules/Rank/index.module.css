@@ -33,3 +33,111 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Keeps its space while the score counts up, so nothing jumps when it lands. */
+.rankUp {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tier) 12%, transparent);
+}
+
+.rankUp[data-landed='false'] {
+  visibility: hidden;
+}
+
+.rankUp[data-landed='true'] {
+  animation: rankUpIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.emblem .shield {
+  width: 44px;
+  height: 51px;
+}
+
+.rankUp[data-landed='true'] .shield {
+  animation: shieldDrop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--tier);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.rankUp[data-landed='true'] .ring {
+  animation: ringOut 0.8s 0.2s ease-out;
+}
+
+.rankUpText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rankUpTitle {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.rankUpName {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tier);
+}
+
+@keyframes rankUpIn {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes shieldDrop {
+  from {
+    transform: scale(2) rotate(-14deg);
+  }
+}
+
+@keyframes ringOut {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+.rankUp[data-still='true'],
+.rankUp[data-still='true'] .shield,
+.rankUp[data-still='true'] .ring {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rankUp,
+  .rankUp .shield,
+  .rankUp .ring {
+    animation: none !important;
+  }
+}

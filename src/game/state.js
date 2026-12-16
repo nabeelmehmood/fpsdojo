@@ -1,3 +1,4 @@
+import { promotionFor } from './ranks';
 import { MAX_MISSES, summarizeMisses } from './missMap';
 import { calculateScore, GAME_DURATION, STREAK_STEP, streakBonus } from './scoring';
 import { DEFAULT_MODE, MODES, newRolls, nextTarget, respawnTarget, spawnTargets, survivalTargetCount } from './modes';
@@ -59,6 +60,8 @@ export function createInitialState({ mode = DEFAULT_MODE, bestRuns = {}, history
     runSaved: null,
     completed: false,
     newBest: false,
+    // The rank this run moved the player up to (see promotionFor), or null.
+    promotion: null,
     bestRuns,
     history
   };
@@ -121,7 +124,7 @@ function topUpSurvival(state, rolls) {
 
 // Only runs that end on their own (timer out, or lives out in Survival) count; Esc can't set a best.
 function finishRun(state, completed) {
-  if (state.practice) return { ...state, phase: PHASES.FINISHED, completed, newBest: false };
+  if (state.practice) return { ...state, phase: PHASES.FINISHED, completed, newBest: false, promotion: null };
   const { mode, hits, clicks, expired, bonus, bestStreak, timeline, elapsed, runId } = state;
   const score = scoreOf(state);
   const avgMs = avgHitMs(state);
@@ -144,6 +147,7 @@ function finishRun(state, completed) {
     phase: PHASES.FINISHED,
     completed,
     newBest,
+    promotion: newBest ? promotionFor(mode, bestRunOf(state)?.score ?? 0, score) : null,
     bestRuns: newBest
       ? { ...state.bestRuns, [mode]: { score, hits, clicks, expired, bonus, bestStreak, timeline, runId, saved: false } }
       : state.bestRuns,
@@ -158,7 +162,7 @@ export function gameReducer(state, action) {
     case 'selectMode':
       if (state.phase === PHASES.RUNNING || !MODES[action.mode]) return state;
       return withTargets(
-        { ...state, phase: PHASES.IDLE, mode: action.mode, lives: MODES[action.mode].lives ?? null, newBest: false },
+        { ...state, phase: PHASES.IDLE, mode: action.mode, lives: MODES[action.mode].lives ?? null, newBest: false, promotion: null },
         spawnTargets(action.mode, state.nextKey, action.rolls)
       );
     case 'start':
@@ -183,7 +187,8 @@ export function gameReducer(state, action) {
           runIssue: null,
           runSaved: null,
           completed: false,
-          newBest: false
+          newBest: false,
+          promotion: null
         },
         spawnTargets(state.mode, state.nextKey, action.rolls)
       );

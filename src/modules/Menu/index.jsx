@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   calculateScore,
   formatAccuracy,
@@ -20,11 +20,11 @@ import { DEFAULT_SETTINGS, SETTING_LIMITS, useGame } from '../Context';
 import { Crosshair, CROSSHAIR_STYLES } from '../Crosshair';
 import Leaderboard from '../Leaderboard';
 import MissMap from '../MissMap';
-import RankBadge from '../Rank';
+import RankBadge, { RankUp } from '../Rank';
 import SensMatch from '../SensMatch';
 import SaveScore from '../Leaderboard/SaveScore';
 import ScoreCardButton from '../ScoreCard';
-import { nativeShare, scoreShareText, ShareAndFeedback, ShareButtons, useCopyLink } from '../Share';
+import { GameLinks, nativeShare, scoreShareText, ShareAndFeedback, ShareButtons, useCopyLink } from '../Share';
 import styles from './index.module.css';
 
 // Phones and tablets without a mouse get a showcase: browse modes, themes and the leaderboard, but
@@ -139,6 +139,9 @@ export default function Menu() {
               <Settings />
             </aside>
           )}
+          <aside className={styles.card} aria-label="Game pages">
+            <GameLinks />
+          </aside>
           <aside className={styles.card} aria-label="Share and feedback">
             <ShareAndFeedback />
           </aside>
@@ -250,6 +253,22 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [onStarted, requestStart]);
 
+  // On the results screen this sits right under the score, so both are in view without scrolling.
+  const startControls = (
+    <>
+      {lockError && (
+        <p role="alert" className={styles.warning}>
+          {lockError}
+        </p>
+      )}
+      {hasPointer && (
+        <StartButton pulse={startStep} onClick={start}>
+          {practice ? (finished ? 'Practice again' : 'Start practice') : finished ? 'Play again' : 'Start'}
+        </StartButton>
+      )}
+    </>
+  );
+
   return (
     <main className={`${styles.card} ${styles.mainCard} ${startStep ? styles.active : ''} ${dimmed ? styles.dimmed : ''}`}>
       <header className={styles.header}>
@@ -267,7 +286,11 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         {mode.description}
       </p>
 
-      {finished && <Results game={game} canSave={canSave} />}
+      {finished && (
+        <Results game={game} canSave={canSave}>
+          {startControls}
+        </Results>
+      )}
       {finished && !game.completed && (
         <p className={styles.info}>Run ended early. Only finished runs count toward your best.</p>
       )}
@@ -279,22 +302,9 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         </p>
       )}
 
-      {lockError && (
-        <p role="alert" className={styles.warning}>
-          {lockError}
-        </p>
-      )}
-
       {startStep && <StepBanner {...guide} label="You're set. Press Start when ready." />}
-      {hasPointer && (
-        <>
-          <button type="button" className={`${styles.startButton} ${startStep ? styles.pulse : ''}`} onClick={start} autoFocus>
-            {practice ? (finished ? 'Practice again' : 'Start practice') : finished ? 'Play again' : 'Start'}
-          </button>
-          <ScoringRules mode={mode} />
-        </>
-      )}
-      {!hasPointer && <ScoringRules mode={mode} />}
+      {!finished && startControls}
+      <ScoringRules mode={mode} />
 
       <footer className={styles.footer}>
         <span className={styles.topScorer}>
@@ -322,6 +332,17 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
         </span>
       </footer>
     </main>
+  );
+}
+
+// Focused when it appears, without the scrolling autoFocus does: that pushed the score off the screen.
+function StartButton({ pulse, onClick, children }) {
+  const ref = useRef(null);
+  useEffect(() => ref.current.focus({ preventScroll: true }), []);
+  return (
+    <button ref={ref} type="button" className={`${styles.startButton} ${pulse ? styles.pulse : ''}`} onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
@@ -506,7 +527,9 @@ function ThemeBadge({ colors: [top, wave, bottom] }) {
 // Counts up from 0 to `target` with an ease-out; reduced-motion players see the final number at once.
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-function useCountUp(target, still, duration = 900) {
+const COUNT_UP_MS = 900;
+
+function useCountUp(target, still, duration = COUNT_UP_MS) {
   const [shown, setShown] = useState(() => (still || prefersReducedMotion() ? target : 0));
   useEffect(() => {
     if (still || prefersReducedMotion()) return undefined;
@@ -523,8 +546,8 @@ function useCountUp(target, still, duration = 900) {
   return shown;
 }
 
-function Results({ game, canSave }) {
-  const { mode, hits, clicks, expired, bonus, bestStreak, elapsed, newBest, completed, practice } = game;
+function Results({ game, canSave, children }) {
+  const { mode, hits, clicks, expired, bonus, bestStreak, elapsed, newBest, promotion, completed, practice } = game;
   const { expiredLabel, untimed, name } = MODES[mode];
   const score = calculateScore(hits, clicks, expired, bonus);
   const { settings, setSettings } = useGame();
@@ -540,7 +563,15 @@ function Results({ game, canSave }) {
           {practice ? 'Practice score' : newBest ? 'New personal best!' : 'Score'}
         </span>
         {/* Practice changes the difficulty, so it isn't ranked. */}
-        {!practice && completed && <RankBadge rank={rankFor(mode, score)} showNext size="large" />}
+        {promotion ? (
+          <RankUp
+            promotion={promotion}
+            delayMs={settings.reduceMotion || prefersReducedMotion() ? 0 : COUNT_UP_MS}
+            volume={settings.muted ? 0 : settings.volume}
+          />
+        ) : (
+          !practice && completed && <RankBadge rank={rankFor(mode, score)} showNext size="large" />
+        )}
       </div>
       {/* Right under the score: saving was easy to miss at the bottom of the results. */}
       {canSave && <SaveScore />}
@@ -562,6 +593,7 @@ function Results({ game, canSave }) {
           )}
         </p>
       )}
+      {children}
       <dl className={styles.statGrid}>
         <Stat label="Hits" value={hits} />
         <Stat label="Misses" value={clicks - hits} />

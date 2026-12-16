@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { track } from '../../analytics';
 import { promptInstall, useCanInstall } from '../../install';
 import { MODES } from '../../game/modes';
+import { GAMES } from '../../game/sensitivity';
 import { THEMES } from '../../themes';
 import { useGame } from '../Context';
 import styles from './index.module.css';
@@ -108,6 +109,31 @@ export function ShareButtons({ text = DEFAULT_TEXT, where = 'menu' }) {
 
 export function scoreShareText(score, modeName) {
   return `I scored ${score} in FPS Dojo (${modeName}). Can you beat it?`;
+}
+
+// Plain links, so search engines can follow them to the game pages too.
+export function GameLinks() {
+  return (
+    <section aria-labelledby="games-title" className={styles.section}>
+      <h3 id="games-title" className={styles.heading}>
+        Train for your game
+      </h3>
+      <p className={styles.text}>Convert your sensitivity and get a short warmup for the game you play.</p>
+      <div className={styles.shareRow}>
+        {GAMES.map(({ id, slug, short }) => (
+          <a
+            key={id}
+            className={styles.pill}
+            href={`${import.meta.env.BASE_URL}${slug}/`}
+            onClick={() => track('game_page_open', { game: id })}
+          >
+            {short}
+          </a>
+        ))}
+      </div>
+      <p className={styles.text}>Unofficial: not affiliated with these games or their publishers.</p>
+    </section>
+  );
 }
 
 export function ShareAndFeedback() {

@@ -224,6 +224,13 @@ it also runs automatically before every build. Each page links to `/fpsdojo/?mod
 opens the game on that mode. The per-mode text lives in `scripts/generate-mode-pages.mjs`, and the
 script refuses to run until a new mode has its own copy there.
 
+The same script writes a page per game in `GAMES` (`src/game/sensitivity.js`) to `public/<slug>/`, such
+as `public/valorant/`: a sensitivity converter whose button opens the game already matched, with a link
+like `/fpsdojo/?game=valorant&sens=0.4&dpi=800`. Their copy and no-affiliation notes live in
+`GAME_CONTENT` in the script. Only add a game whose degrees per count you can confirm. With `npm run
+dev`, open them as `/fpsdojo/valorant/index.html`; `npm run preview` and the live site don't need the
+`index.html`.
+
 ## Old address (/gridshot/)
 
 The site was called Gridshot and lived at https://nabeelmehmood.github.io/gridshot/. That address

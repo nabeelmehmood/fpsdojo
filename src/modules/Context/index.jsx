@@ -3,7 +3,7 @@ import { track } from '../../analytics';
 import { fetchTopScores, registerRun } from '../../api';
 import { DEFAULT_MODE, MODES, newRolls } from '../../game/modes';
 import { DEFAULT_PRACTICE, isPracticeSettings, practiceRun } from '../../game/practice';
-import { isGameSens } from '../../game/sensitivity';
+import { gameSensFromQuery, isGameSens } from '../../game/sensitivity';
 import { rankFor } from '../../game/ranks';
 import { calculateAccuracy, calculateScore } from '../../game/scoring';
 import { avgHitMs, createInitialState, gameReducer, PHASES } from '../../game/state';
@@ -103,6 +103,15 @@ const linkedMode = () => {
   return MODES[mode] ? mode : null;
 };
 
+// The game pages link here with a sensitivity to match. It is taken out of the address once read, so
+// a later reload doesn't undo a change made in the settings.
+const linkedGameSens = gameSensFromQuery(window.location.search);
+if (linkedGameSens) {
+  const url = new URL(window.location.href);
+  ['game', 'sens', 'dpi'].forEach(key => url.searchParams.delete(key));
+  window.history.replaceState(null, '', url);
+}
+
 const loadProgress = () => ({
   mode: linkedMode() ?? readStored('mode', value => Boolean(MODES[value]), DEFAULT_MODE),
   bestRuns: readStored('bestRuns', isBestRuns, {}),
@@ -113,7 +122,7 @@ const loadProgress = () => ({
 // so values saved on the old scales would feel wildly off.
 const loadSettings = () => ({
   sensitivity: readStored('lookSensitivity', inRange('sensitivity'), DEFAULT_SETTINGS.sensitivity),
-  gameSens: readStored('gameSens', isGameSens, DEFAULT_SETTINGS.gameSens),
+  gameSens: linkedGameSens ?? readStored('gameSens', isGameSens, DEFAULT_SETTINGS.gameSens),
   fov: readStored('fov', inRange('fov'), DEFAULT_SETTINGS.fov),
   volume: readStored('volume', inRange('volume'), DEFAULT_SETTINGS.volume),
   missVolume: readStored('missVolume', inRange('volume'), DEFAULT_SETTINGS.missVolume),
@@ -121,7 +130,8 @@ const loadSettings = () => ({
   reduceMotion: readStored('reduceMotion', value => typeof value === 'boolean', DEFAULT_SETTINGS.reduceMotion),
   theme: readStored('theme', value => Boolean(THEMES[value]), DEFAULT_SETTINGS.theme),
   effects: readStored('effects', value => typeof value === 'boolean', DEFAULT_SETTINGS.effects),
-  rawInput: readStored('rawInput', value => typeof value === 'boolean', DEFAULT_SETTINGS.rawInput),
+  // Matching only works 1:1 on raw mouse input.
+  rawInput: linkedGameSens ? true : readStored('rawInput', value => typeof value === 'boolean', DEFAULT_SETTINGS.rawInput),
   customCursor: readStored('customCursor', value => typeof value === 'boolean', DEFAULT_SETTINGS.customCursor),
   crosshair: readStored('crosshair', isCrosshair, DEFAULT_SETTINGS.crosshair),
   targetColor: readStored('targetColor', value => TARGET_COLORS.some(color => color.id === value), DEFAULT_SETTINGS.targetColor),
@@ -158,7 +168,7 @@ export function GameContextProvider({ children }) {
   const { phase, mode, bestRuns, history } = game;
 
   // One event per run as it ends: finished runs report the result, Esc reports how long it lasted.
-  const { completed, hits, clicks, expired, bonus, bestStreak, newBest, elapsed } = game;
+  const { completed, hits, clicks, expired, bonus, bestStreak, newBest, promotion, elapsed } = game;
   const practice = Boolean(game.practice);
   const hitMs = avgHitMs(game);
   useEffect(() => {
@@ -177,10 +187,18 @@ export function GameContextProvider({ children }) {
         new_best: newBest,
         practice
       });
+      if (promotion) {
+        track('rank_up', {
+          mode,
+          rank: promotion.rank.id,
+          division: promotion.rank.division,
+          from: promotion.from?.label ?? 'none'
+        });
+      }
     } else {
       track('run_abandon', { mode, seconds_played: elapsed, practice });
     }
-  }, [phase, completed, mode, hits, clicks, expired, bonus, bestStreak, hitMs, newBest, elapsed, practice]);
+  }, [phase, completed, mode, hits, clicks, expired, bonus, bestStreak, hitMs, newBest, promotion, elapsed, practice]);
 
   useEffect(() => {
     writeStored('mode', mode);

@@ -20,8 +20,8 @@ export function unlockAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume();
 }
 
-function blip(ctx, { type, from, to, duration, gain }) {
-  const now = ctx.currentTime;
+function blip(ctx, { type, from, to, duration, gain, delay = 0 }) {
+  const now = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
   osc.type = type;
@@ -56,6 +56,17 @@ export function playCountdown(go, volume) {
   if (!ctx || volume <= 0 || ctx.state !== 'running') return;
   const pitch = go ? 1046 : 523;
   blip(ctx, { type: 'square', from: pitch, to: pitch, duration: go ? 0.16 : 0.09, gain: 0.05 * volume });
+}
+
+// Rank up: three rising notes, and a fourth, longer one for a whole new tier.
+export function playRankUp(newTier, volume) {
+  const ctx = audio();
+  if (!ctx || volume <= 0 || ctx.state !== 'running') return;
+  const notes = newTier ? [523, 659, 784, 1046] : [523, 659, 784];
+  notes.forEach((pitch, i) => {
+    const last = i === notes.length - 1;
+    blip(ctx, { type: 'triangle', from: pitch, to: pitch, duration: last ? 0.45 : 0.14, gain: 0.14 * volume, delay: i * 0.1 });
+  });
 }
 
 export function resetStreak() {

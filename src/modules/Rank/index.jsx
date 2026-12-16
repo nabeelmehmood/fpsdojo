@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { DIVISIONS } from '../../game/ranks';
+import { playRankUp } from '../../sound';
 import styles from './index.module.css';
 
 // Shield in the tier colour, with one chevron for division III up to three for I.
@@ -37,5 +39,39 @@ export default function RankBadge({ rank, showNext = false, size = 'normal' }) {
       )}
       {showNext && !rank.next && <span className={styles.next}>Top rank</span>}
     </span>
+  );
+}
+
+// Shown on the results screen instead of the plain badge when a run moves the player up. It waits for
+// `delayMs` (the score counting up) before it lands with its sound.
+export function RankUp({ promotion, delayMs, volume }) {
+  const { rank, from, newTier } = promotion;
+  const [landed, setLanded] = useState(delayMs === 0);
+  // Fixed for this run: changing the volume afterwards shouldn't replay the sound.
+  const [startVolume] = useState(volume);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLanded(true);
+      playRankUp(newTier, startVolume);
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [delayMs, newTier, startVolume]);
+
+  return (
+    <div className={styles.rankUp} data-landed={landed} data-still={delayMs === 0} style={{ '--tier': rank.color }} role="status">
+      <span className={styles.emblem}>
+        {newTier && <span className={styles.ring} />}
+        <Shield color={rank.color} division={rank.division} />
+      </span>
+      <span className={styles.rankUpText}>
+        <span className={styles.rankUpTitle}>{!from ? 'Your first rank' : newTier ? 'New rank' : 'Promoted'}</span>
+        <span className={styles.rankUpName}>{rank.label}</span>
+        <span className={styles.next}>
+          {from && `Up from ${from.label}`}
+          {from && rank.next && ' · '}
+          {rank.next && `${rank.next.toGo} to ${rank.next.label}`}
+        </span>
+      </span>
+    </div>
   );
 }

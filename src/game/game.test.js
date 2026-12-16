@@ -11,10 +11,10 @@ import { MODES, ROLL_COUNT, respawnTarget, skeetPosition, spawnTargets, strafePo
 import { pickFreeSlot, pickTargets, TARGET_SLOTS } from './targets';
 import { avgHitMs, bestRunOf, createInitialState, gameReducer, HISTORY_SIZE, paceVsBest, PHASES } from './state';
 import { USERNAME_PATTERN } from './username';
-import { RANK_STEPS, RANK_THRESHOLDS, rankFor } from './ranks';
+import { promotionFor, RANK_STEPS, RANK_THRESHOLDS, rankFor } from './ranks';
 import { summarizeMisses } from './missMap';
 import { placementOn } from './placement';
-import { cmPer360, degreesPerCount, isGameSens } from './sensitivity';
+import { cmPer360, degreesPerCount, gameSensFromQuery, isGameSens } from './sensitivity';
 
 const rolls = value => Array.from({ length: ROLL_COUNT }, () => value);
 const play = (state, ...actions) => actions.reduce(gameReducer, state);
@@ -355,6 +355,27 @@ describe('ranks', () => {
   });
 });
 
+describe('rank ups', () => {
+  it('reports a move to a higher division or tier, and nothing otherwise', () => {
+    expect(promotionFor('gridshot', 0, 950)).toMatchObject({ from: null, newTier: true, rank: { label: 'Silver III' } });
+    expect(promotionFor('gridshot', 950, 1060)).toMatchObject({ from: { label: 'Silver III' }, newTier: false, rank: { label: 'Silver II' } });
+    expect(promotionFor('gridshot', 1060, 1700)).toMatchObject({ newTier: true, rank: { label: 'Gold I' } });
+    expect(promotionFor('gridshot', 910, 950)).toBeNull();
+  });
+
+  it('comes with the run that earned it and is gone on the next one', () => {
+    const bestRuns = { gridshot: { score: 5, hits: 1, clicks: 1, expired: 0, runId: null, saved: false } };
+    let state = play(createInitialState(), start());
+    for (let i = 0; i < 40; i++) state = play(state, shot(state.targets[0].key));
+    const finished = play(state, ...ticks(GAME_DURATION));
+    expect(finished.promotion).toMatchObject({ from: null, rank: { label: 'Bronze II' } });
+    expect(play(finished, start(2)).promotion).toBeNull();
+    expect(play(state, { type: 'finish' }).promotion).toBeNull();
+    expect(play({ ...state, bestRuns }, ...ticks(GAME_DURATION)).promotion).toMatchObject({ from: { label: 'Bronze III' } });
+    expect(play({ ...state, practice: { duration: 60, size: 1, speed: 1 } }, ...ticks(GAME_DURATION)).promotion).toBeNull();
+  });
+});
+
 describe('miss map', () => {
   const misses = (dx, dy, along, n = 6) => Array.from({ length: n }, () => ({ dx, dy, along }));
 
@@ -388,8 +409,15 @@ describe('sensitivity matching', () => {
     expect(degreesPerCount({ game: 'valorant', value: 0.4 })).toBeCloseTo(0.028);
     expect(cmPer360(degreesPerCount({ game: 'cs2', value: 1 }), 800)).toBeCloseTo(51.95, 1);
     expect(isGameSens({ game: 'valorant', value: 0.4, dpi: 800 })).toBe(true);
-    expect(isGameSens({ game: 'fortnite', value: 0.4, dpi: 800 })).toBe(false);
+    expect(isGameSens({ game: 'nope', value: 0.4, dpi: 800 })).toBe(false);
+    // Fortnite at 5% and 800 DPI is a widely listed 41.2 cm/360.
+    expect(cmPer360(degreesPerCount({ game: 'fortnite', value: 5 }), 800)).toBeCloseTo(41.15, 1);
     expect(isGameSens(null)).toBe(true);
+    expect(gameSensFromQuery('?game=valorant&sens=0.4&dpi=1600')).toEqual({ game: 'valorant', value: 0.4, dpi: 1600 });
+    expect(gameSensFromQuery('?game=valorant&sens=0.4')).toMatchObject({ dpi: 800 });
+    for (const bad of ['', '?mode=skeet', '?game=nope&sens=1', '?game=valorant&sens=abc', '?game=valorant&sens=0.4&dpi=1.5']) {
+      expect(gameSensFromQuery(bad)).toBeNull();
+    }
   });
 });
 

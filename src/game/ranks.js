@@ -40,6 +40,15 @@ export const RANK_STEPS = Object.fromEntries(
   Object.entries(RANK_THRESHOLDS).map(([mode, thresholds]) => [mode, buildSteps(thresholds)])
 );
 
+// What a new best of `score` earns over the old best: null when the rank stays the same. `from` is null for
+// a mode's first rank; `newTier` marks the bigger steps, like Silver I to Gold III.
+export function promotionFor(mode, oldScore, score) {
+  const before = rankFor(mode, oldScore);
+  const rank = rankFor(mode, score);
+  if (!rank || (before && rank.from <= before.from)) return null;
+  return { rank, from: before, newTier: rank.id !== before?.id };
+}
+
 // The rank for a score, plus how far it is to the next one. null for scores of 0 or less.
 export function rankFor(mode, score) {
   const steps = RANK_STEPS[mode];
