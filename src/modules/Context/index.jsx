@@ -9,7 +9,7 @@ import { calculateAccuracy, calculateScore } from '../../game/scoring';
 import { avgHitMs, createInitialState, gameReducer, PHASES } from '../../game/state';
 import { playCountdown, resetStreak, unlockAudio } from '../../sound';
 import { readStored, writeStored } from '../../storage';
-import { DEFAULT_THEME, TARGET_COLORS, THEMES } from '../../themes';
+import { DEFAULT_THEME, isTargetColor, THEMES } from '../../themes';
 import { CROSSHAIR_STYLES } from '../Crosshair';
 
 const prefersReducedMotion =
@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   rawInput: false,
   customCursor: true,
   crosshair: { style: 'cross', color: '#ffffff', size: 22, thickness: 2, gap: 4, outline: true },
-  // 'theme' uses the theme's own target look; any other id is a high-contrast colour (see TARGET_COLORS).
+  // 'theme' uses the theme's own target look; anything else is a hex colour, preset or custom.
   targetColor: 'theme',
   practice: DEFAULT_PRACTICE,
   // Once a name has been saved, later runs go on the leaderboard by themselves (the server keeps the best).
@@ -134,7 +134,7 @@ const loadSettings = () => ({
   rawInput: linkedGameSens ? true : readStored('rawInput', value => typeof value === 'boolean', DEFAULT_SETTINGS.rawInput),
   customCursor: readStored('customCursor', value => typeof value === 'boolean', DEFAULT_SETTINGS.customCursor),
   crosshair: readStored('crosshair', isCrosshair, DEFAULT_SETTINGS.crosshair),
-  targetColor: readStored('targetColor', value => TARGET_COLORS.some(color => color.id === value), DEFAULT_SETTINGS.targetColor),
+  targetColor: readStored('targetColor', isTargetColor, DEFAULT_SETTINGS.targetColor),
   practice: readStored('practice', isPracticeSettings, DEFAULT_SETTINGS.practice),
   autoSave: readStored('autoSave', value => typeof value === 'boolean', DEFAULT_SETTINGS.autoSave)
 });

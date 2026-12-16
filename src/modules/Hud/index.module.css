@@ -75,6 +75,7 @@
   border: 2px solid var(--accent);
   border-radius: 50%;
   opacity: 0.35;
+  transition: background-color 0.25s ease, opacity 0.25s ease;
 }
 
 .pipOn {

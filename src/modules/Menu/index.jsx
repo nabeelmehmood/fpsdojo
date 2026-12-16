@@ -279,11 +279,14 @@ function MainCard({ onOpenLeaderboard, guide, dimmed, onStarted }) {
       {!hasPointer && <PlayOnComputer />}
 
       <p className={styles.currentMode}>
-        <span className={styles.currentModeName}>
-          {mode.name}
-          {practice && <span className={styles.practiceBadge}>Practice</span>}
+        {/* Keyed so the text fades in when the mode changes. */}
+        <span key={game.mode} className={styles.currentModeSwap}>
+          <span className={styles.currentModeName}>
+            {mode.name}
+            {practice && <span className={styles.practiceBadge}>Practice</span>}
+          </span>
+          {mode.description}
         </span>
-        {mode.description}
       </p>
 
       {finished && (
@@ -739,8 +742,15 @@ function Settings() {
               {id === 'theme' ? label : <span className={styles.srOnly}>{label}</span>}
             </label>
           ))}
+          <CustomColor
+            value={settings.targetColor === 'theme' ? THEMES[settings.theme].targetColor : settings.targetColor}
+            active={TARGET_COLORS.every(({ id }) => id !== settings.targetColor)}
+            onChange={targetColor => setSettings(current => ({ ...current, targetColor }))}
+          />
         </div>
-        <p className={styles.fieldHint}>High-contrast colours that don't rely on telling red from green.</p>
+        <p className={styles.fieldHint}>
+          The presets don't rely on telling red from green. Use + to pick any colour.
+        </p>
       </fieldset>
       <button
         type="button"
@@ -751,6 +761,20 @@ function Settings() {
         Reset to defaults
       </button>
     </section>
+  );
+}
+
+// Opens the browser's colour picker. A plus until a custom colour is in use, then filled with it.
+function CustomColor({ value, active, onChange }) {
+  return (
+    <label
+      className={`${styles.customColor} ${active ? styles.customColorActive : ''}`}
+      style={active ? { background: value } : undefined}
+      title="Custom colour"
+    >
+      <input type="color" value={value} onChange={event => onChange(event.target.value)} />
+      <span className={styles.srOnly}>{active ? `Custom colour, in use: ${value}` : 'Custom colour'}</span>
+    </label>
   );
 }
 
@@ -808,10 +832,11 @@ function CrosshairPicker() {
             <span className={styles.srOnly}>{color}</span>
           </label>
         ))}
-        <label className={styles.customColor} title="Custom colour">
-          <input type="color" value={crosshair.color} onChange={event => set({ color: event.target.value })} />
-          <span className={styles.srOnly}>Custom colour</span>
-        </label>
+        <CustomColor
+          value={crosshair.color}
+          active={!CROSSHAIR_COLORS.includes(crosshair.color)}
+          onChange={color => set({ color })}
+        />
       </fieldset>
 
       <Slider

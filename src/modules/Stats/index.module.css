@@ -140,3 +140,130 @@
 .usualMiss strong {
   color: var(--text);
 }
+
+/* Chart motion: the line draws itself in, then the marker and label glide to the run under the pointer. */
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.area {
+  opacity: 0.5;
+  transition: opacity 0.25s ease;
+  animation: chartFade 0.5s 0.35s ease-out backwards;
+}
+
+.line {
+  transition: opacity 0.25s ease;
+  animation: drawLine 0.7s ease-out;
+}
+
+.point,
+.lastPoint {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.15s ease,
+    opacity 0.2s ease,
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: chartFade 0.3s 0.45s ease-out backwards;
+}
+
+.chart[data-hover='true'] .area,
+.chart[data-hover='true'] .line {
+  opacity: 1;
+}
+
+.chart[data-hover='true'] .point[data-active='false'] {
+  opacity: 0.4;
+}
+
+.point[data-active='true'] {
+  fill: var(--accent);
+  opacity: 1;
+  transform: scale(1.9);
+}
+
+.lastPoint[data-active='true'] {
+  transform: scale(1.25);
+}
+
+.guide {
+  transition:
+    opacity 0.15s ease,
+    transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: chartFade 0.15s ease-out;
+}
+
+.guideLine {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1;
+}
+
+.halo {
+  fill: var(--accent);
+  fill-opacity: 0.2;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.tip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #1b212d;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+  transform: translate(var(--shift), calc(-100% - 12px));
+  transition:
+    left 0.18s cubic-bezier(0.2, 0.7, 0.3, 1),
+    top 0.18s cubic-bezier(0.2, 0.7, 0.3, 1),
+    transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1),
+    opacity 0.15s ease;
+  animation: chartFade 0.15s ease-out;
+  pointer-events: none;
+}
+
+.tipScore {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.chart[data-hover='false'] .guide,
+.chart[data-hover='false'] .tip {
+  opacity: 0;
+}
+
+@keyframes drawLine {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chartFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart * {
+    animation: none;
+    transition: none;
+  }
+}

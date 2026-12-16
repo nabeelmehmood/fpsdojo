@@ -146,14 +146,24 @@ export const TARGET_COLORS = [
   { id: '#ffffff', label: 'White' }
 ];
 
-const CUSTOM_TARGET_OUTLINE = '#0b0b0f';
+const DARK_OUTLINE = '#0b0b0f';
+const LIGHT_OUTLINE = '#f4f4f5';
+
+export const isTargetColor = value =>
+  TARGET_COLORS.some(color => color.id === value) || /^#[0-9a-f]{6}$/i.test(value);
+
+// A dark pick would blend into a near-black rim and vanish on the darker themes.
+function outlineFor(color) {
+  const [r, g, b] = [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 70 ? LIGHT_OUTLINE : DARK_OUTLINE;
+}
 
 // How targets are drawn for a theme and the player's target colour setting.
 export function targetLook(theme, targetColor) {
   if (targetColor === 'theme') {
     return { color: theme.targetColor, outline: theme.outline, style: theme.targetStyle, haloColor: theme.haloColor };
   }
-  return { color: targetColor, outline: CUSTOM_TARGET_OUTLINE, style: undefined, haloColor: targetColor };
+  return { color: targetColor, outline: outlineFor(targetColor), style: undefined, haloColor: targetColor };
 }
 
 // Accent colours for things drawn outside CSS (the score card); Classic has no `ui` and uses the defaults.

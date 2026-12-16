@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatAccuracy } from '../../game/scoring';
 import { MODES } from '../../game/modes';
 import { describePattern } from '../../game/missMap';
@@ -43,7 +44,7 @@ export default function StatsPanel({ mode }) {
         <Tile label="Runs" value={history.count} />
       </dl>
       <UsualMiss runs={recent} />
-      <ScoreChart scores={runs.map(run => run.score)} best={best} />
+      <ScoreChart key={mode} runs={runs} best={best} />
       <Trend scores={runs.map(run => run.score)} />
       <p className={styles.note}>Average, accuracy and time per hit cover your last {recent.length} runs. Stats stay in this browser.</p>
     </div>
@@ -78,7 +79,10 @@ const WIDTH = 400;
 const HEIGHT = 130;
 const PAD = { top: 12, right: 10, bottom: 18, left: 36 };
 
-function ScoreChart({ scores, best }) {
+function ScoreChart({ runs, best }) {
+  // `entry` changes each time the pointer arrives, so the marker appears at that run and only glides after.
+  const [hover, setHover] = useState({ index: 0, on: false, entry: 0 });
+  const scores = runs.map(run => run.score);
   const low = Math.min(0, ...scores);
   const high = Math.max(best, ...scores, 1);
   const x = index =>
@@ -86,29 +90,89 @@ function ScoreChart({ scores, best }) {
   const y = value => PAD.top + (1 - (value - low) / (high - low)) * (HEIGHT - PAD.top - PAD.bottom);
   const points = scores.map((score, index) => `${x(index).toFixed(1)},${y(score).toFixed(1)}`);
   const last = scores.length - 1;
+  const base = y(low);
+  const run = runs[hover.index];
+
+  const followPointer = event => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = ((event.clientX - box.left) / box.width) * WIDTH;
+    const along = (at - PAD.left) / (WIDTH - PAD.left - PAD.right);
+    const index = Math.round(Math.min(1, Math.max(0, along)) * last);
+    setHover(current => {
+      if (current.on && current.index === index) return current;
+      return { index, on: true, entry: current.on ? current.entry : current.entry + 1 };
+    });
+  };
+  const endHover = () => setHover(current => ({ ...current, on: false }));
 
   return (
-    <figure className={styles.chart}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Scores of your last ${scores.length} runs`}>
-        <line className={styles.axis} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(low)} y2={y(low)} />
-        <line className={styles.bestLine} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(best)} y2={y(best)} />
-        <text className={styles.axisLabel} x={PAD.left - 6} y={y(best) + 4} textAnchor="end">
-          {best}
-        </text>
-        <text className={styles.axisLabel} x={PAD.left - 6} y={y(low) + 4} textAnchor="end">
-          {low}
-        </text>
-        {scores.length > 1 && <polyline className={styles.line} points={points.join(' ')} />}
-        {scores.map((score, index) => (
-          <circle
-            key={index}
-            className={index === last ? styles.lastPoint : styles.point}
-            cx={x(index)}
-            cy={y(score)}
-            r={index === last ? 4.5 : 2.5}
-          />
-        ))}
-      </svg>
+    <figure className={styles.chart} data-hover={hover.on}>
+      <div className={styles.plot} onPointerMove={followPointer} onPointerDown={followPointer} onPointerLeave={endHover}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Scores of your last ${scores.length} runs`}>
+          <defs>
+            <linearGradient id="score-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--accent)" stopOpacity="0.3" />
+              <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {scores.length > 1 && (
+            <polygon
+              className={styles.area}
+              fill="url(#score-area)"
+              points={`${x(0)},${base} ${points.join(' ')} ${x(last)},${base}`}
+            />
+          )}
+          <line className={styles.axis} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(low)} y2={y(low)} />
+          <line className={styles.bestLine} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(best)} y2={y(best)} />
+          <text className={styles.axisLabel} x={PAD.left - 6} y={y(best) + 4} textAnchor="end">
+            {best}
+          </text>
+          <text className={styles.axisLabel} x={PAD.left - 6} y={y(low) + 4} textAnchor="end">
+            {low}
+          </text>
+          {scores.length > 1 && <polyline className={styles.line} pathLength={1} points={points.join(' ')} />}
+          {hover.entry > 0 && (
+            <g
+              key={hover.entry}
+              className={styles.guide}
+              style={{ transform: `translateX(${x(hover.index)}px)` }}
+            >
+              <line className={styles.guideLine} y1={PAD.top} y2={base} />
+              <circle className={styles.halo} r={10} style={{ transform: `translateY(${y(run.score)}px)` }} />
+            </g>
+          )}
+          {scores.map((score, index) => (
+            <circle
+              key={index}
+              className={index === last ? styles.lastPoint : styles.point}
+              data-active={hover.on && index === hover.index}
+              cx={x(index)}
+              cy={y(score)}
+              r={index === last ? 4.5 : 2.5}
+            />
+          ))}
+        </svg>
+        {hover.entry > 0 && (
+          <div
+            key={hover.entry}
+            className={styles.tip}
+            // Shifted by how far along it is, so it never runs past either edge.
+            style={{
+              left: `${(x(hover.index) / WIDTH) * 100}%`,
+              top: `${(y(run.score) / HEIGHT) * 100}%`,
+              '--shift': `${(-x(hover.index) / WIDTH) * 100}%`
+            }}
+            aria-hidden="true"
+          >
+            <span className={styles.tipScore}>{run.score}</span>
+            <span>{run.score === best ? 'Your best' : `${best - run.score} below your best`}</span>
+            <span>
+              {hover.index === last ? 'Latest run' : `${last - hover.index} ${last - hover.index === 1 ? 'run' : 'runs'} ago`} ·{' '}
+              {formatAccuracy(run.hits, run.clicks)}
+            </span>
+          </div>
+        )}
+      </div>
       <figcaption className={styles.caption}>
         Last {scores.length} {scores.length === 1 ? 'run' : 'runs'}, oldest on the left · dashed line is your best
       </figcaption>
